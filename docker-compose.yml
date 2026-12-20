@@ -1,0 +1,49 @@
+# Lancement complet : docker compose up --build
+# Base seule (développement local) : docker compose up -d db
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-panier}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-panier_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-panier_solidaire}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-panier} -d ${POSTGRES_DB:-panier_solidaire}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-panier}:${POSTGRES_PASSWORD:-panier_dev}@db:5432/${POSTGRES_DB:-panier_solidaire}?schema=public
+      API_PORT: 4000
+      CORS_ORIGIN: http://localhost:3000
+      JWT_SECRET: ${JWT_SECRET:-changer-moi-en-production-32-caracteres-minimum}
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

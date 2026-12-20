@@ -1,0 +1,26 @@
+# Dépendances
+node_modules/
+
+# Builds
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Client Prisma généré
+apps/api/src/generated/
+
+# Secrets : seul .env.example est versionné
+.env
+.env.*
+!.env.example
+
+# Divers
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
