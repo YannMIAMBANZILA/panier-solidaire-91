@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/*
+ * Design system D « La main tendue » (validé le 17-19/12/2026).
+ * Valeurs reprises de docs/design/tokens.json (format Tokens Studio).
+ * Cible : WCAG 2.2 AA / RGAA 4.1.2. Statuts = icône + libellé, jamais la couleur seule.
+ */
+@theme {
+  --color-primary: #0f5f5c;
+  --color-primary-hover: #0a4745;
+  --color-teal: #0f7b74;
+  --color-coral: #d64a2b; /* aplat uniquement */
+  --color-coral-text: #b4370f;
+  --color-yellow: #e9a23b; /* aplat uniquement */
+  --color-bg: #f2f7f6;
+  --color-text: #14302f;
+  --color-muted: #4a5e5d;
+  --color-border: #748a89;
+  --color-focus: #0b57d0;
+  --color-error: #b3261e;
+
+  --color-status-disponible: #1d4f91;
+  --color-status-disponible-bg: #e6eef9;
+  --color-status-reserve: #8a4b00;
+  --color-status-reserve-bg: #fdf0dc;
+  --color-status-collecte: #1e6b45;
+  --color-status-collecte-bg: #e3f2e9;
+  --color-status-annule: #4a5058;
+  --color-status-annule-bg: #eceef0;
+  --color-status-expire: #a3241b;
+  --color-status-expire-bg: #fbe7e5;
+  --color-status-atteste: #5b3a99;
+  --color-status-atteste-bg: #efe9fa;
+
+  --radius-card: 24px;
+
+  --spacing-touch: 48px;
+
+  --font-heading: "Nunito", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  --text-title-28: 28px;
+  --text-title-28--line-height: 34px;
+  --text-title-22: 22px;
+  --text-title-22--line-height: 28px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-caption: 14px;
+  --text-caption--line-height: 20px;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+  }
+
+  /* Focus clavier visible partout (RGAA 10.7) */
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
