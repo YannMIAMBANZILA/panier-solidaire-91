@@ -1,0 +1,146 @@
+// Modèle physique issu du MCD du dossier (partie 3.2 B).
+// Tables et colonnes en snake_case côté PostgreSQL, camelCase côté code.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  COMMERCE
+  ASSOCIATION
+  COORDINATION
+}
+
+enum AccountStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum OrganizationType {
+  DONOR_COMMERCE
+  BENEFICIARY_ASSO
+}
+
+enum FoodCategory {
+  DRY
+  FRESH
+  FROZEN
+}
+
+enum ExpirationType {
+  DLC
+  DDM
+}
+
+enum LotStatus {
+  AVAILABLE
+  RESERVED
+  COLLECTED
+  CANCELLED
+  EXPIRED
+  CERTIFIED
+}
+
+model Organization {
+  id         String           @id @default(uuid()) @db.Uuid
+  name       String           @db.VarChar(150)
+  type       OrganizationType
+  siret      String?          @unique @db.Char(14)
+  rnaNumber  String?          @unique @map("rna_number") @db.VarChar(10)
+  address    String           @db.VarChar(255)
+  postalCode String           @map("postal_code") @db.Char(5)
+  city       String           @db.VarChar(100)
+  phone      String?          @db.VarChar(20)
+  hasColdVehicle Boolean      @default(false) @map("has_cold_vehicle")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  users           User[]
+  donatedLots     FoodLot[]          @relation("DonorLots")
+  vouchers        CollectionVoucher[]
+  taxCertificates TaxCertificate[]
+
+  @@map("organization")
+}
+
+model User {
+  id             String        @id @default(uuid()) @db.Uuid
+  email          String        @unique @db.VarChar(255)
+  passwordHash   String        @map("password_hash") @db.VarChar(255)
+  firstName      String        @map("first_name") @db.VarChar(80)
+  lastName       String        @map("last_name") @db.VarChar(80)
+  role           Role
+  status         AccountStatus @default(PENDING)
+  organizationId String?       @map("organization_id") @db.Uuid
+  lastLoginAt    DateTime?     @map("last_login_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@map("app_user")
+}
+
+model FoodLot {
+  id             String         @id @default(uuid()) @db.Uuid
+  title          String         @db.VarChar(120)
+  category       FoodCategory
+  weightKg       Decimal        @map("weight_kg") @db.Decimal(7, 2)
+  expirationDate DateTime       @map("expiration_date") @db.Date
+  expirationType ExpirationType @map("expiration_type")
+  pickupStart    DateTime       @map("pickup_start")
+  pickupEnd      DateTime       @map("pickup_end")
+  notes          String?        @db.VarChar(500)
+  status         LotStatus      @default(AVAILABLE)
+  donorId        String         @map("donor_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  donor   Organization       @relation("DonorLots", fields: [donorId], references: [id], onDelete: Restrict)
+  voucher CollectionVoucher?
+
+  @@index([status, expirationDate])
+  @@index([donorId])
+  @@map("food_lot")
+}
+
+model CollectionVoucher {
+  id            String    @id @default(uuid()) @db.Uuid
+  code          String    @unique @db.VarChar(12)
+  lotId         String    @unique @map("lot_id") @db.Uuid
+  associationId String    @map("association_id") @db.Uuid
+  reservedAt    DateTime  @default(now()) @map("reserved_at")
+  collectedAt   DateTime? @map("collected_at")
+  cancelledAt   DateTime? @map("cancelled_at")
+  cancelReason  String?   @map("cancel_reason") @db.VarChar(255)
+
+  lot         FoodLot      @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  association Organization @relation(fields: [associationId], references: [id], onDelete: Restrict)
+  certificate TaxCertificate?
+
+  @@index([associationId])
+  @@map("collection_voucher")
+}
+
+model TaxCertificate {
+  id         String   @id @default(uuid()) @db.Uuid
+  number     String   @unique @db.VarChar(20)
+  voucherId  String   @unique @map("voucher_id") @db.Uuid
+  donorId    String   @map("donor_id") @db.Uuid
+  valueEur   Decimal  @map("value_eur") @db.Decimal(10, 2)
+  issuedAt   DateTime @default(now()) @map("issued_at")
+  pdfPath    String?  @map("pdf_path") @db.VarChar(255)
+
+  voucher CollectionVoucher @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+  donor   Organization      @relation(fields: [donorId], references: [id], onDelete: Restrict)
+
+  @@index([donorId])
+  @@map("tax_certificate")
+}
