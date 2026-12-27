@@ -55,7 +55,9 @@ export function LoginForm({ next }: { next: string | null }) {
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-6">
+    // method="post" : si le JavaScript ne s'est pas chargé, le navigateur ne doit jamais
+    // envoyer le mot de passe dans l'URL (historique, journaux du serveur) : voir PS91-39.
+    <form method="post" noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-6">
       <div role="alert" aria-live="assertive" className="empty:hidden">
         {errors.form ? (
           <p className="rounded-card border-2 border-error bg-white p-4 font-bold text-error">
