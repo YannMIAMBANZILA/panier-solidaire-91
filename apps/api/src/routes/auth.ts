@@ -1,0 +1,122 @@
+import bcrypt from "bcryptjs";
+import { Router, type CookieOptions } from "express";
+import { rateLimit } from "express-rate-limit";
+import { z } from "zod";
+import type { Role } from "../generated/prisma/client.js";
+import { env } from "../lib/env.js";
+import { HttpError } from "../lib/http-error.js";
+import { prisma } from "../lib/prisma.js";
+import { SESSION_COOKIE, signSession } from "../lib/token.js";
+import { requireAuth } from "../middlewares/auth.js";
+
+/** Accueil de chaque profil côté front (E-COM-01, E-ASSO-01, E-COORD-01). */
+export const HOME_BY_ROLE: Record<Role, string> = {
+  COMMERCE: "/commerce",
+  ASSOCIATION: "/association",
+  COORDINATION: "/coordination",
+};
+
+const loginSchema = z.object({
+  email: z
+    .email()
+    .max(255)
+    .transform((e) => e.trim().toLowerCase()),
+  password: z.string().min(1).max(200),
+});
+
+// Hash factice comparé quand le compte n'existe pas : même temps de réponse,
+// donc pas d'indice sur l'existence d'un e-mail.
+const DUMMY_HASH = bcrypt.hashSync("mot-de-passe-factice", 12);
+
+const INVALID = new HttpError(401, "INVALID_CREDENTIALS", "E-mail ou mot de passe incorrect.");
+
+function cookieOptions(): CookieOptions {
+  return {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: env.SESSION_HOURS * 60 * 60 * 1000,
+  };
+}
+
+export function createAuthRouter({ loginLimit = 5 }: { loginLimit?: number } = {}) {
+  const router = Router();
+
+  const loginLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: loginLimit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      error: "TOO_MANY_ATTEMPTS",
+      message: "Trop de tentatives. Réessayez dans une minute.",
+    },
+  });
+
+  /** POST /api/v1/auth/login : US-AUTH-01. */
+  router.post("/login", loginLimiter, async (req, res) => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) throw INVALID;
+    const { email, password } = parsed.data;
+
+    const user = await prisma.user.findUnique({
+      where: { email },
+      include: { organization: { select: { id: true, name: true } } },
+    });
+    const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+    if (!user || !ok) throw INVALID;
+
+    // Le statut n'est révélé qu'au titulaire du bon mot de passe.
+    if (user.status === "PENDING") {
+      throw new HttpError(
+        403,
+        "ACCOUNT_PENDING",
+        "Votre inscription est en cours de validation par la coordination.",
+      );
+    }
+    if (user.status === "SUSPENDED") {
+      throw new HttpError(
+        403,
+        "ACCOUNT_SUSPENDED",
+        "Votre compte est suspendu. Contactez la coordination du Panier Solidaire 91.",
+      );
+    }
+
+    await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const token = await signSession({ sub: user.id, role: user.role, firstName: user.firstName });
+    res.cookie(SESSION_COOKIE, token, cookieOptions());
+    res.json({
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        organization: user.organization,
+      },
+      home: HOME_BY_ROLE[user.role],
+    });
+  });
+
+  /** POST /api/v1/auth/logout : efface le cookie de session. */
+  router.post("/logout", (_req, res) => {
+    const { maxAge: _maxAge, ...opts } = cookieOptions();
+    void _maxAge;
+    res.clearCookie(SESSION_COOKIE, opts);
+    res.status(204).end();
+  });
+
+  /** GET /api/v1/auth/me : utilisateur connecté. */
+  router.get("/me", requireAuth, async (req, res) => {
+    const user = req.user!;
+    const organization = user.organizationId
+      ? await prisma.organization.findUnique({
+          where: { id: user.organizationId },
+          select: { id: true, name: true, type: true },
+        })
+      : null;
+    res.json({ user: { ...user, organization }, home: HOME_BY_ROLE[user.role] });
+  });
+
+  return router;
+}

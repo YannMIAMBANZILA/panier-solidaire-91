@@ -1,9 +1,8 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("DATABASE_URL manquante : copier .env.example en .env");
-}
-
-export const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+// La connexion n'est ouverte qu'à la première requête : importer ce module sans
+// DATABASE_URL (tests de la sonde de santé, build) ne plante pas.
+export const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
