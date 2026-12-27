@@ -17,10 +17,8 @@ export const HOME_BY_ROLE: Record<Role, string> = {
 };
 
 const loginSchema = z.object({
-  email: z
-    .email()
-    .max(255)
-    .transform((e) => e.trim().toLowerCase()),
+  // Normaliser AVANT de valider : z.email() rejette les espaces copiés-collés.
+  email: z.string().trim().toLowerCase().max(255).pipe(z.email()),
   password: z.string().min(1).max(200),
 });
 
