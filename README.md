@@ -156,6 +156,7 @@ git clone https://github.com/YannMIAMBANZILA/panier-solidaire-91.git
 cd panier-solidaire-91
 cp .env.example .env
 cp .env.example apps/api/.env
+cp .env.example apps/web/.env.local   # facultatif
 npm install
 ```
 
@@ -197,7 +198,7 @@ npm run dev                 # API sur :4000 et web sur :3000
 ## Tests et qualité
 
 ```bash
-npm test               # tests Vitest de l'API (base non nécessaire pour la sonde de santé)
+npm test               # tests Vitest + Supertest de l'API (base PostgreSQL démarrée et migrée)
 npm run lint           # ESLint sur l'API et le front
 npm run typecheck      # TypeScript strict
 npm run format:check   # Prettier

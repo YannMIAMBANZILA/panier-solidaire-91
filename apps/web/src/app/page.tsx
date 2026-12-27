@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { LotCard } from "@/components/lot-card";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { StatusBadge, type LotStatus } from "@/components/ui/status-badge";
 
 const STATUSES: LotStatus[] = [
@@ -34,7 +35,9 @@ export default function Home() {
           Les invendus des commerces de l&apos;Essonne, collectés par les associations d&apos;aide
           alimentaire.
         </p>
-        <Button variant="secondary">Se connecter</Button>
+        <Link href="/connexion" className={buttonVariants({ variant: "secondary" })}>
+          Se connecter
+        </Link>
       </header>
 
       <section aria-labelledby="profils" className="flex flex-col gap-4">
