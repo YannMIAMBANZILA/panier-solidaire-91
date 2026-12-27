@@ -93,6 +93,7 @@ model FoodLot {
   title          String         @db.VarChar(120)
   category       FoodCategory
   weightKg       Decimal        @map("weight_kg") @db.Decimal(7, 2)
+  marketValueEur Decimal        @map("market_value_eur") @db.Decimal(10, 2)
   expirationDate DateTime       @map("expiration_date") @db.Date
   expirationType ExpirationType @map("expiration_type")
   pickupStart    DateTime       @map("pickup_start")
