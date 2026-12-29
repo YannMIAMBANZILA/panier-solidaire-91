@@ -105,7 +105,45 @@ async function main() {
     ],
   });
 
+  // Sans véhicule frigorifique : ne voit pas les lots frais et surgelés (US-ASSO-01).
+  const assoSec = await prisma.organization.create({
+    data: {
+      name: "Les Restos du Cœur de Ris",
+      type: "BENEFICIARY_ASSO",
+      rnaNumber: "W913000002",
+      address: "4 rue de la Gare",
+      postalCode: "91130",
+      city: "Ris-Orangis",
+      hasColdVehicle: false,
+    },
+  });
+  await prisma.user.create({
+    data: {
+      email: "association2@demo.panier91.test",
+      passwordHash,
+      firstName: "Nadia",
+      lastName: "Roux",
+      role: "ASSOCIATION",
+      status: "ACTIVE",
+      organizationId: assoSec.id,
+    },
+  });
+
   const lots = await Promise.all([
+    prisma.foodLot.create({
+      data: {
+        title: "Plats cuisinés surgelés",
+        category: "FROZEN",
+        weightKg: "8",
+        marketValueEur: "32.00",
+        expirationDate: inDays(60),
+        expirationType: "DDM",
+        pickupStart: inDays(1, 10),
+        pickupEnd: inDays(1, 12),
+        notes: "Congélateur ou glacière obligatoire",
+        donorId: superette.id,
+      },
+    }),
     prisma.foodLot.create({
       data: {
         title: "Viennoiseries du jour",
@@ -163,12 +201,12 @@ async function main() {
     }),
   ]);
 
-  const reserved = lots[2];
+  const reserved = lots[3];
   await prisma.collectionVoucher.create({
     data: { code: "PS91-7K3QZ", lotId: reserved.id, associationId: asso.id },
   });
 
-  const certified = lots[3];
+  const certified = lots[4];
   const voucher = await prisma.collectionVoucher.create({
     data: {
       code: "PS91-2M8WX",
@@ -187,7 +225,7 @@ async function main() {
     },
   });
 
-  console.log("Jeu de démonstration chargé : 5 comptes, 3 organisations, 4 lots.");
+  console.log("Jeu de démonstration chargé : 6 comptes, 4 organisations, 5 lots.");
 }
 
 main()

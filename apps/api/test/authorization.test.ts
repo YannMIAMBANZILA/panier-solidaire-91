@@ -21,6 +21,11 @@ const ROUTES: Route[] = [
   { method: "post", path: "/api/v1/lots", allowed: ["COMMERCE"] },
   { method: "get", path: "/api/v1/lots/mine", allowed: ["COMMERCE"] },
   { method: "post", path: `/api/v1/lots/${SAMPLE_ID}/cancel`, allowed: ["COMMERCE"] },
+  { method: "get", path: "/api/v1/lots/available", allowed: ["ASSOCIATION"] },
+  { method: "get", path: `/api/v1/lots/${SAMPLE_ID}/offer`, allowed: ["ASSOCIATION"] },
+  { method: "post", path: `/api/v1/lots/${SAMPLE_ID}/claim`, allowed: ["ASSOCIATION"] },
+  { method: "get", path: "/api/v1/reservations", allowed: ["ASSOCIATION"] },
+  { method: "get", path: `/api/v1/reservations/${SAMPLE_ID}`, allowed: ["ASSOCIATION"] },
 ];
 
 const agents = new Map<Role, ReturnType<typeof request.agent>>();
