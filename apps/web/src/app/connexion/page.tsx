@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Connexion" };
 
 /** E-AUTH-01 · Connexion (US-AUTH-01). */
 export default async function ConnexionPage({ searchParams }: PageProps<"/connexion">) {
-  const { suite } = await searchParams;
+  const { suite, session } = await searchParams;
   return (
     <main
       id="contenu"
@@ -15,7 +15,14 @@ export default async function ConnexionPage({ searchParams }: PageProps<"/connex
       <h1 className="sr-only">Connexion au Panier Solidaire 91</h1>
       <Brand />
       <p className="text-center text-muted">Ensemble contre le gaspillage alimentaire en Essonne</p>
-      <LoginForm next={typeof suite === "string" ? suite : null} />
+      <LoginForm
+        next={typeof suite === "string" ? suite : null}
+        notice={
+          session === "invalide"
+            ? "Votre session a expiré ou n'est plus valide. Reconnectez-vous."
+            : null
+        }
+      />
     </main>
   );
 }

@@ -12,7 +12,7 @@ function safeNext(next: string | null): string | null {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
 }
 
-export function LoginForm({ next }: { next: string | null }) {
+export function LoginForm({ next, notice }: { next: string | null; notice?: string | null }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
@@ -59,9 +59,9 @@ export function LoginForm({ next }: { next: string | null }) {
     // envoyer le mot de passe dans l'URL (historique, journaux du serveur) : voir PS91-39.
     <form method="post" noValidate onSubmit={onSubmit} className="flex w-full flex-col gap-6">
       <div role="alert" aria-live="assertive" className="empty:hidden">
-        {errors.form ? (
+        {errors.form || notice ? (
           <p className="rounded-card border-2 border-error bg-white p-4 font-bold text-error">
-            {errors.form}
+            {errors.form ?? notice}
           </p>
         ) : null}
       </div>

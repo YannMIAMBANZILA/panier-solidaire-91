@@ -11,8 +11,25 @@ import { HOME_BY_ROLE, roleForPath } from "@/lib/roles";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const session = await readSessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+  const token = request.cookies.get(SESSION_COOKIE)?.value;
+  const session = await readSessionToken(token);
   const required = roleForPath(pathname);
+
+  // Cookie présent mais refusé (expiré, falsifié, ou secret différent de l'API) :
+  // on l'efface et on l'explique, au lieu de renvoyer en boucle vers /connexion (PS91-40).
+  if (token && !session) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        "[proxy] Jeton de session refusé : expiré, ou JWT_SECRET différent entre l'API et le site.",
+      );
+    }
+    const url = new URL("/connexion", request.url);
+    url.searchParams.set("session", "invalide");
+    if (required) url.searchParams.set("suite", `${pathname}${search}`);
+    const response = NextResponse.redirect(url);
+    response.cookies.delete(SESSION_COOKIE);
+    return response;
+  }
 
   if (pathname === "/connexion") {
     return session
