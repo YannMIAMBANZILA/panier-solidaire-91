@@ -80,3 +80,29 @@ export function formatExpiration(isoDate: string): string {
 
 export const euro = (v: number) =>
   v.toLocaleString("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
+
+/** Lot vu par une association (US-ASSO-01) : avec le commerce donateur. */
+export type Offer = Omit<Lot, "createdAt" | "voucher"> & {
+  donor: { name: string; address: string; postalCode: string; city: string };
+};
+
+/** Bon de collecte (US-ASSO-02). */
+export type Reservation = {
+  id: string;
+  code: string;
+  reservedAt: string;
+  collectedAt: string | null;
+  cancelledAt: string | null;
+  lot: Offer;
+};
+
+/** Urgence écrite en toutes lettres : « À récupérer avant 18 h aujourd'hui ». */
+export function urgency(lot: Pick<Lot, "pickupStart" | "pickupEnd">): {
+  text: string;
+  urgent: boolean;
+} {
+  if (formatDay(lot.pickupEnd) === "aujourd'hui") {
+    return { text: `À récupérer avant ${formatHour(lot.pickupEnd)} aujourd'hui`, urgent: true };
+  }
+  return { text: `Retrait ${formatSlot(lot.pickupStart, lot.pickupEnd)}`, urgent: false };
+}
