@@ -6,6 +6,7 @@ import { env } from "./lib/env.js";
 import { HttpError } from "./lib/http-error.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { healthRouter } from "./routes/health.js";
+import { lotsRouter } from "./routes/lots.js";
 
 export type AppOptions = {
   /** Essais de connexion autorisés par minute et par IP (5 par défaut). */
@@ -25,6 +26,7 @@ export function createApp(options: AppOptions = {}) {
 
   app.use("/api/v1/health", healthRouter);
   app.use("/api/v1/auth", createAuthRouter({ loginLimit: options.loginLimit }));
+  app.use("/api/v1/lots", lotsRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "NOT_FOUND", message: "Ressource introuvable" });
