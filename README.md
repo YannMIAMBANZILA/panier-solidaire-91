@@ -183,7 +183,7 @@ docker compose exec api npx prisma db seed
 docker compose up -d db     # PostgreSQL seul
 npm run db:migrate          # applique les migrations
 npm run db:seed             # charge les comptes et lots de démonstration
-npm run dev                 # API sur :4000 et web sur :3000
+npm run dev                 # API sur :4000 et web sur :3000 (en parallèle, journaux [api] et [web])
 ```
 
 | Commande             | Effet                                                     |
