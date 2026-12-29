@@ -27,7 +27,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-panier}:${POSTGRES_PASSWORD:-panier_dev}@db:5432/${POSTGRES_DB:-panier_solidaire}?schema=public
       API_PORT: 4000
       CORS_ORIGIN: http://localhost:3000
-      JWT_SECRET: ${JWT_SECRET:-changer-moi-en-production-32-caracteres-minimum}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-absolument-en-production-32c}
     ports:
       - "4000:4000"
     depends_on:
@@ -39,7 +39,9 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+        API_INTERNAL_URL: http://api:4000
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-absolument-en-production-32c}
     ports:
       - "3000:3000"
     depends_on:

@@ -5,8 +5,9 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 RUN npm ci -w apps/web --include-workspace-root=false --ignore-scripts
 COPY apps/web apps/web
-ARG NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_TELEMETRY_DISABLED=1
+# Adresse de l'API vue depuis le conteneur web (réécriture /api/v1 figée au build)
+ARG API_INTERNAL_URL=http://api:4000
+ENV API_INTERNAL_URL=$API_INTERNAL_URL NEXT_TELEMETRY_DISABLED=1
 RUN npm run build -w apps/web
 
 FROM node:22-alpine AS runtime
