@@ -198,3 +198,97 @@ describe("Bons de collecte (E-ASSO-03 / E-ASSO-05)", () => {
     expect(res.body.lot.donor.name).toBe(`${ORG_TAG} Commerce`);
   });
 });
+
+describe("POST /api/v1/lots/:id/collect (US-ASSO-03)", () => {
+  /** Lot réservé par coldAsso ; renvoie le lot et le code que le commerce voit. */
+  async function reserved() {
+    const target = await lot();
+    const claim = await coldAsso.post(`/api/v1/lots/${target.id}/claim`);
+    expect(claim.status).toBe(201);
+    const mine = await commerce.get("/api/v1/lots/mine");
+    const seen = mine.body.lots.find((l: { id: string }) => l.id === target.id);
+    return { target, pickupCode: seen.voucher.pickupCode as string, claim };
+  }
+
+  it("le commerce voit un code à 6 chiffres que l'association ne voit pas", async () => {
+    const { pickupCode, claim } = await reserved();
+    expect(pickupCode).toMatch(/^\d{6}$/);
+    expect(JSON.stringify(claim.body)).not.toContain("pickupCode");
+    const list = await coldAsso.get("/api/v1/reservations");
+    expect(JSON.stringify(list.body)).not.toContain("pickupCode");
+  });
+
+  it("avec le bon code : lot COLLECTED, bon horodaté, poids et valeur réels enregistrés", async () => {
+    const { target, pickupCode } = await reserved();
+    const res = await coldAsso
+      .post(`/api/v1/lots/${target.id}/collect`)
+      .send({ code: `${pickupCode.slice(0, 3)} ${pickupCode.slice(3)}`, weightKg: 4.2 });
+    expect(res.status).toBe(200);
+    expect(res.body.reservation.collectedAt).toBeTruthy();
+    expect(res.body.reservation.collectedWeightKg).toBe(4.2);
+    expect(res.body.reservation.collectedValueEur).toBe(15); // valeur déclarée reprise
+    const saved = await prisma.foodLot.findUniqueOrThrow({ where: { id: target.id } });
+    expect(saved.status).toBe("COLLECTED");
+    expect(Number(saved.weightKg)).toBe(5); // la déclaration du commerce n'est pas écrasée
+
+    const again = await coldAsso
+      .post(`/api/v1/lots/${target.id}/collect`)
+      .send({ code: pickupCode });
+    expect(again.status).toBe(409);
+    expect(again.body.message).toBe("Cette collecte est déjà confirmée.");
+  });
+
+  it("refuse un code faux (422) et laisse le lot réservé", async () => {
+    const { target, pickupCode } = await reserved();
+    const wrong = pickupCode === "000000" ? "111111" : "000000";
+    const res = await coldAsso.post(`/api/v1/lots/${target.id}/collect`).send({ code: wrong });
+    expect(res.status).toBe(422);
+    expect(res.body.error).toBe("WRONG_CODE");
+    const saved = await prisma.foodLot.findUniqueOrThrow({ where: { id: target.id } });
+    expect(saved.status).toBe("RESERVED");
+  });
+
+  it("refuse une autre association (404), même avec le bon code", async () => {
+    const { target, pickupCode } = await reserved();
+    const res = await dryAsso.post(`/api/v1/lots/${target.id}/collect`).send({ code: pickupCode });
+    expect(res.status).toBe(404);
+    const saved = await prisma.foodLot.findUniqueOrThrow({ where: { id: target.id } });
+    expect(saved.status).toBe("RESERVED");
+  });
+
+  it("refuse un lot non réservé (404) et un code mal formé (400)", async () => {
+    const free = await lot();
+    expect(
+      (await coldAsso.post(`/api/v1/lots/${free.id}/collect`).send({ code: "123456" })).status,
+    ).toBe(404);
+    const { target } = await reserved();
+    const bad = await coldAsso.post(`/api/v1/lots/${target.id}/collect`).send({ code: "12ab" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.fields.code).toBeDefined();
+  });
+
+  it("refuse un lot réservé puis annulé (409)", async () => {
+    const { target, pickupCode } = await reserved();
+    await prisma.foodLot.update({ where: { id: target.id }, data: { status: "CANCELLED" } });
+    const res = await coldAsso.post(`/api/v1/lots/${target.id}/collect`).send({ code: pickupCode });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("LOT_NOT_RESERVED");
+  });
+
+  it("bloque après 10 codes faux par bénévole (429)", async () => {
+    const target = await lot();
+    const agent = others[0];
+    expect((await agent.post(`/api/v1/lots/${target.id}/claim`)).status).toBe(201);
+    await prisma.collectionVoucher.update({
+      where: { lotId: target.id },
+      data: { pickupCode: "111111" },
+    });
+    const statuses: number[] = [];
+    for (let i = 0; i < 11; i += 1) {
+      const res = await agent.post(`/api/v1/lots/${target.id}/collect`).send({ code: "999999" });
+      statuses.push(res.status);
+    }
+    expect(statuses.slice(0, 10).every((s) => s === 422)).toBe(true);
+    expect(statuses[10]).toBe(429);
+  });
+});

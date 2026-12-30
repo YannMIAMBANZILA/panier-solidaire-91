@@ -18,6 +18,10 @@ export type Lot = {
   voucher: {
     reservedAt: string;
     collectedAt: string | null;
+    /** Code de retrait à donner au bénévole (visible du seul commerce). */
+    pickupCode: string;
+    collectedWeightKg: number | null;
+    collectedValueEur: number | null;
     association: { name: string; city: string };
   } | null;
 };
@@ -92,6 +96,8 @@ export type Reservation = {
   code: string;
   reservedAt: string;
   collectedAt: string | null;
+  collectedWeightKg: number | null;
+  collectedValueEur: number | null;
   cancelledAt: string | null;
   lot: Offer;
 };
@@ -106,3 +112,6 @@ export function urgency(lot: Pick<Lot, "pickupStart" | "pickupEnd">): {
   }
   return { text: `Retrait ${formatSlot(lot.pickupStart, lot.pickupEnd)}`, urgent: false };
 }
+
+/** « 482915 » → « 482 915 » : plus facile à lire à voix haute. */
+export const formatPickupCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;

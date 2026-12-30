@@ -219,7 +219,9 @@ Chargés par `npm run db:seed`. Mot de passe commun : **`Panier91!demo`**.
 | Coordination           | `coordination@demo.panier91.test` | Coordination départementale                       |
 | Inscription en attente | `en-attente@demo.panier91.test`   | Compte à valider par la coordination              |
 
-Le jeu contient aussi quatre lots couvrant les statuts Disponible, Réservé et Attesté, un bon d'enlèvement et une attestation de don.
+Le jeu contient aussi cinq lots couvrant les statuts Disponible, Réservé et Attesté, deux bons de collecte et une attestation de don.
+
+Pour essayer la confirmation de collecte : connectez-vous avec `commerce2@`, qui voit le code de retrait **482 915** sur « Pâtes et conserves ». Puis, avec `association@`, ouvrez Réservations, choisissez ce bon, cliquez sur « J'ai collecté ce lot » et saisissez ce code.
 
 ## Méthode de travail
 

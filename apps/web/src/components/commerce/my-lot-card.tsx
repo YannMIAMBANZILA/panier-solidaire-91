@@ -4,14 +4,24 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { CATEGORY_LABEL, euro, formatHour, formatSlot, type Lot } from "@/lib/lots";
+import {
+  CATEGORY_LABEL,
+  euro,
+  formatHour,
+  formatPickupCode,
+  formatSlot,
+  type Lot,
+} from "@/lib/lots";
 
 function subtitle(lot: Lot): string {
   if (lot.voucher && lot.status === "RESERVED") {
     return `${lot.voucher.association.name} · retrait ${formatSlot(lot.pickupStart, lot.pickupEnd)}`;
   }
   if (lot.voucher && lot.status === "COLLECTED") {
-    return `Collecté par ${lot.voucher.association.name}`;
+    const kg = lot.voucher.collectedWeightKg;
+    const real =
+      kg !== null && kg !== lot.weightKg ? ` · ${kg.toLocaleString("fr-FR")} kg pesés` : "";
+    return `Collecté par ${lot.voucher.association.name}${real}`;
   }
   if (lot.status === "AVAILABLE") {
     return `Publié à ${formatHour(lot.createdAt)} · en attente d'une association`;
@@ -51,6 +61,15 @@ export function MyLotCard({ lot }: { lot: Lot }) {
         {CATEGORY_LABEL[lot.category]} · ≈ {lot.weightKg.toLocaleString("fr-FR")} kg ·{" "}
         {euro(lot.marketValueEur)}
       </p>
+      {lot.voucher && lot.status === "RESERVED" ? (
+        <div className="mt-2 flex flex-col items-center gap-1 rounded-card bg-bg p-4 text-center">
+          <p className="font-bold">Code de retrait à donner au bénévole</p>
+          <p className="font-heading text-[2rem] leading-tight tracking-widest">
+            {formatPickupCode(lot.voucher.pickupCode)}
+          </p>
+          <p className="text-caption text-muted">Il le saisit pour confirmer la collecte.</p>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="font-bold text-error">
           {error}
