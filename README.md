@@ -215,6 +215,7 @@ Chargés par `npm run db:seed`. Mot de passe commun : **`Panier91!demo`**.
 | Commerce donateur      | `commerce@demo.panier91.test`     | Boulangerie du Marché, Corbeil-Essonnes           |
 | Commerce donateur      | `commerce2@demo.panier91.test`    | Supérette Les Halles, Évry-Courcouronnes          |
 | Association            | `association@demo.panier91.test`  | Entraide Alimentaire Essonne (véhicule réfrigéré) |
+| Association            | `association2@demo.panier91.test` | Les Restos du Cœur de Ris (sans véhicule froid)   |
 | Coordination           | `coordination@demo.panier91.test` | Coordination départementale                       |
 | Inscription en attente | `en-attente@demo.panier91.test`   | Compte à valider par la coordination              |
 

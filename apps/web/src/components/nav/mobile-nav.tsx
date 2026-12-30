@@ -2,13 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, House, ListChecks, UserRound, type LucideIcon } from "lucide-react";
+import {
+  CalendarCheck,
+  FileText,
+  House,
+  ListChecks,
+  ShoppingBasket,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONS = { home: House, list: ListChecks, file: FileText, user: UserRound } satisfies Record<
-  string,
-  LucideIcon
->;
+const ICONS = {
+  home: House,
+  list: ListChecks,
+  file: FileText,
+  user: UserRound,
+  basket: ShoppingBasket,
+  calendar: CalendarCheck,
+} satisfies Record<string, LucideIcon>;
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean };
 
