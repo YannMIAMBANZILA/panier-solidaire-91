@@ -19,24 +19,27 @@
 1. [Fonctionnalités](#fonctionnalités)
 2. [Design](#design)
 3. [Architecture et stack](#architecture-et-stack)
-4. [Structure du dépôt](#structure-du-dépôt)
-5. [Installation](#installation)
-6. [Lancement](#lancement)
-7. [Tests et qualité](#tests-et-qualité)
-8. [Comptes de démonstration](#comptes-de-démonstration)
-9. [Méthode de travail](#méthode-de-travail)
-10. [Sécurité, RGPD et accessibilité](#sécurité-rgpd-et-accessibilité)
-11. [Avancement](#avancement)
-12. [Usage de l'IA](#usage-de-lia)
+4. [Modèle de données](#modèle-de-données)
+5. [Diagrammes UML](#diagrammes-uml)
+6. [API REST](#api-rest)
+7. [Structure du dépôt](#structure-du-dépôt)
+8. [Installation](#installation)
+9. [Lancement](#lancement)
+10. [Tests et qualité](#tests-et-qualité)
+11. [Comptes de démonstration](#comptes-de-démonstration)
+12. [Méthode de travail](#méthode-de-travail)
+13. [Sécurité, RGPD et accessibilité](#sécurité-rgpd-et-accessibilité)
+14. [Avancement](#avancement)
+15. [Usage de l'IA](#usage-de-lia)
 
 ## Fonctionnalités
 
-| Profil            | Ce qu'il peut faire (MVP)                                                                                   | User stories        |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- | ------------------- |
-| Commerce donateur | Déclarer un lot (catégorie, poids, date limite, créneau), suivre ses lots, recevoir ses attestations de don | US-COM-01 à 03      |
-| Association       | Consulter les lots disponibles, réserver un lot, obtenir un bon d'enlèvement, confirmer la collecte         | US-ASSO-01 à 03     |
-| Coordination      | Valider les inscriptions, suivre les flux du département, superviser les lots                               | US-COORD-01, 02, 04 |
-| Tous              | Se connecter, se déconnecter, réinitialiser son mot de passe, demander une inscription                      | US-AUTH-01 à 03     |
+| Profil            | Ce qu'il peut faire (MVP)                                                                                                   | User stories        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Commerce donateur | Déclarer un lot (catégorie, poids, date limite, créneau), suivre ses lots, télécharger ses attestations de don en PDF       | US-COM-01 à 03      |
+| Association       | Consulter les lots disponibles, réserver un lot, obtenir un bon d'enlèvement, confirmer la collecte avec le code de retrait | US-ASSO-01 à 03     |
+| Coordination      | Valider les inscriptions, suivre les flux du département, produire les attestations de dons par commerce et par période     | US-COORD-01, 02, 04 |
+| Tous              | Se connecter, se déconnecter, réinitialiser son mot de passe, demander une inscription                                      | US-AUTH-01 à 03     |
 
 Cycle de vie d'un lot : `Disponible → Réservé → Collecté → Attesté`, avec les sorties `Annulé` et `Expiré`.
 
@@ -109,25 +112,290 @@ Les jetons sont dans [`docs/design/tokens.json`](docs/design/tokens.json) (forma
 
 ## Architecture et stack
 
-```
-Navigateur (PWA)                    API REST /api/v1                  Données
-┌────────────────────┐   HTTPS    ┌──────────────────────┐  Prisma  ┌──────────────┐
-│ Next.js 16 (React) │ ─────────► │ Node 22 + Express 5  │ ───────► │ PostgreSQL 17│
-│ Tailwind 4, shadcn │   JSON     │ Zod, Helmet, CORS    │          └──────────────┘
-└────────────────────┘            └──────────────────────┘
-          └──────────────── Docker Compose (dev), hébergeur cloud français (recette) ─┘
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16"> <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19"> <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.9"> <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"> <img src="https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 22"> <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5"> <img src="https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white" alt="Zod 4"> <img src="https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white" alt="Prisma 7"> <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17">
+  <br>
+  <img src="https://img.shields.io/badge/pdfkit-0.21-B30B00?logo=adobeacrobatreader&logoColor=white" alt="pdfkit 0.21"> <img src="https://img.shields.io/badge/Vitest-tests-6E9F18?logo=vitest&logoColor=white" alt="Vitest tests"> <img src="https://img.shields.io/badge/ESLint-10-4B32C3?logo=eslint&logoColor=white" alt="ESLint 10"> <img src="https://img.shields.io/badge/Prettier-format-1A2B34?logo=prettier&logoColor=F7B93E" alt="Prettier format"> <img src="https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white" alt="GitHub Actions CI"> <img src="https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white" alt="Docker compose"> <img src="https://img.shields.io/badge/Jira-Scrum-0052CC?logo=jira&logoColor=white" alt="Jira Scrum"> <img src="https://img.shields.io/badge/Figma-design-F24E1E?logo=figma&logoColor=white" alt="Figma design">
+</p>
+
+```mermaid
+flowchart LR
+    subgraph Navigateur["Navigateur · PWA"]
+        WEB["Next.js 16 · React 19<br>Tailwind 4 · composants shadcn"]
+    end
+    subgraph API["API REST /api/v1 · Node 22 + Express 5"]
+        direction TB
+        R["routes/<br>HTTP, rôles"] --> SC["schemas/<br>validation Zod"]
+        R --> SV["services/<br>règles métier, transactions"]
+        SV --> L["lib/<br>calculs purs, PDF, jetons"]
+    end
+    DB[("PostgreSQL 17")]
+    WEB -- "/api/v1 (réécriture Next,<br>cookie httpOnly même origine)" --> R
+    SV -- "Prisma 7" --> DB
 ```
 
-| Couche     | Choix                                                  | Pourquoi                                                             |
-| ---------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
-| Front      | Next.js 16 (App Router), React 19, TypeScript          | PWA installable, rendu serveur, un seul langage sur tout le projet   |
-| Interface  | Tailwind CSS 4, composants au format shadcn/ui, Lucide | Composants accessibles que l'on possède, thème piloté par les jetons |
-| API        | Node.js 22, Express 5, Zod                             | API REST simple, validation stricte des entrées                      |
-| Données    | PostgreSQL 17, Prisma 7                                | Relationnel adapté au cycle de vie d'un lot, migrations versionnées  |
-| Tests      | Vitest, Supertest                                      | Tests unitaires et d'intégration de l'API                            |
-| Qualité    | ESLint, Prettier, Husky, lint-staged, commitlint       | Style homogène, commits conventionnels vérifiés                      |
-| CI         | GitHub Actions                                         | Lint, types, migrations, tests, build et audit à chaque push         |
-| Conteneurs | Docker, Docker Compose                                 | Environnement identique en local, en CI et en recette                |
+Le front et l'API sont servis sur la même origine : Next.js réécrit `/api/v1/*` vers l'API, ce qui garde la session dans un cookie `httpOnly` sans exposer de jeton au JavaScript. Côté API, une route ne contient pas de logique métier : elle valide l'entrée (`schemas/`), appelle un service (`services/`) qui applique les règles et parle à la base, et les calculs sensibles (attestations, codes) sont des fonctions pures testées unitairement (`lib/`).
+
+| Couche     | Technologies                                                                                                                                                                                                                                                                                                                                               | Choix                                                  | Pourquoi                                                             |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| Front      | <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16"> <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19"> <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5.9">                          | Next.js 16 (App Router), React 19, TypeScript          | PWA installable, rendu serveur, un seul langage sur tout le projet   |
+| Interface  | <img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"> <img src="https://img.shields.io/badge/shadcn%2Fui-style-000000?logo=shadcnui&logoColor=white" alt="shadcn%2Fui style"> <img src="https://img.shields.io/badge/Lucide-icônes-F56565?logo=lucide&logoColor=white" alt="Lucide icônes"> | Tailwind CSS 4, composants au format shadcn/ui, Lucide | Composants accessibles que l'on possède, thème piloté par les jetons |
+| API        | <img src="https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js 22"> <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5"> <img src="https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white" alt="Zod 4">                                               | Node.js 22, Express 5, Zod                             | API REST simple, validation stricte des entrées                      |
+| Données    | <img src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17"> <img src="https://img.shields.io/badge/Prisma-7-2D3748?logo=prisma&logoColor=white" alt="Prisma 7">                                                                                                                                      | PostgreSQL 17, Prisma 7                                | Relationnel adapté au cycle de vie d'un lot, migrations versionnées  |
+| Documents  | <img src="https://img.shields.io/badge/pdfkit-0.21-B30B00?logo=adobeacrobatreader&logoColor=white" alt="pdfkit 0.21">                                                                                                                                                                                                                                      | pdfkit                                                 | Attestations PDF générées côté serveur, sans navigateur              |
+| Tests      | <img src="https://img.shields.io/badge/Vitest-tests-6E9F18?logo=vitest&logoColor=white" alt="Vitest tests">                                                                                                                                                                                                                                                | Vitest, Supertest                                      | Tests unitaires et d'intégration de l'API                            |
+| Qualité    | <img src="https://img.shields.io/badge/ESLint-10-4B32C3?logo=eslint&logoColor=white" alt="ESLint 10"> <img src="https://img.shields.io/badge/Prettier-format-1A2B34?logo=prettier&logoColor=F7B93E" alt="Prettier format">                                                                                                                                 | ESLint, Prettier, Husky, lint-staged, commitlint       | Style homogène, commits conventionnels vérifiés                      |
+| CI         | <img src="https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white" alt="GitHub Actions CI">                                                                                                                                                                                                                               | GitHub Actions                                         | Lint, types, migrations, tests, build et audit à chaque push         |
+| Conteneurs | <img src="https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white" alt="Docker compose">                                                                                                                                                                                                                                            | Docker, Docker Compose                                 | Environnement identique en local, en CI et en recette                |
+| Projet     | <img src="https://img.shields.io/badge/Jira-Scrum-0052CC?logo=jira&logoColor=white" alt="Jira Scrum"> <img src="https://img.shields.io/badge/Figma-design-F24E1E?logo=figma&logoColor=white" alt="Figma design">                                                                                                                                           | Jira Software, Figma                                   | Backlog Scrum et sprints, maquettes et design system                 |
+
+## Modèle de données
+
+Schéma Prisma : [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma). Toutes les tables ont une clé primaire UUID, et les noms de colonnes sont en `snake_case` en base.
+
+```mermaid
+erDiagram
+    ORGANIZATION ||--o{ USER : "emploie"
+    ORGANIZATION ||--o{ FOOD_LOT : "donne (commerce)"
+    ORGANIZATION ||--o{ COLLECTION_VOUCHER : "réserve (association)"
+    ORGANIZATION ||--o{ TAX_CERTIFICATE : "reçoit (commerce)"
+    FOOD_LOT ||--o| COLLECTION_VOUCHER : "fait l'objet de"
+    TAX_CERTIFICATE ||--|{ COLLECTION_VOUCHER : "atteste"
+    USER |o--o{ TAX_CERTIFICATE : "émet (coordination)"
+
+    ORGANIZATION {
+        uuid id PK
+        varchar name
+        enum type "DONOR_COMMERCE ou BENEFICIARY_ASSO"
+        char siret UK "commerce, 14 chiffres"
+        varchar rna_number UK "association"
+        varchar address
+        char postal_code
+        varchar city
+        boolean has_cold_vehicle
+    }
+    USER {
+        uuid id PK
+        varchar email UK
+        varchar password_hash "bcrypt"
+        varchar first_name
+        varchar last_name
+        enum role "COMMERCE, ASSOCIATION, COORDINATION"
+        enum status "PENDING, ACTIVE, SUSPENDED"
+        uuid organization_id FK
+    }
+    FOOD_LOT {
+        uuid id PK
+        varchar title
+        enum category "DRY, FRESH, FROZEN"
+        decimal weight_kg
+        decimal market_value_eur
+        date expiration_date
+        enum expiration_type "DLC ou DDM"
+        timestamp pickup_start
+        timestamp pickup_end
+        enum status "cycle de vie du lot"
+        uuid donor_id FK
+    }
+    COLLECTION_VOUCHER {
+        uuid id PK
+        varchar code UK "bon PS91-XXXXX"
+        char pickup_code "code de retrait, 6 chiffres"
+        uuid lot_id FK,UK
+        uuid association_id FK
+        timestamp reserved_at
+        timestamp collected_at
+        decimal collected_weight_kg "poids réel"
+        decimal collected_value_eur "valeur réelle"
+        timestamp cancelled_at
+        uuid certificate_id FK
+    }
+    TAX_CERTIFICATE {
+        uuid id PK
+        varchar number UK "ATT-AAAA-NNNN"
+        uuid donor_id FK
+        date period_start
+        date period_end
+        decimal value_eur "total figé"
+        decimal weight_kg "total figé"
+        timestamp issued_at
+        uuid issued_by_id FK
+    }
+```
+
+| Table                | Rôle                                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `organization`       | Commerce donateur ou association bénéficiaire. Le SIRET (commerce) et le numéro RNA (association) sont uniques.                          |
+| `user`               | Compte de connexion, rattaché à une organisation (sauf la coordination). Un compte `PENDING` ne peut pas se connecter.                   |
+| `food_lot`           | Lot d'invendus déclaré par un commerce : poids et valeur **déclarés**, date limite, créneau de retrait, statut.                          |
+| `collection_voucher` | Bon d'enlèvement créé à la réservation (un seul par lot) ; porte le code de retrait, puis le poids et la valeur **réels** à la collecte. |
+| `tax_certificate`    | Attestation de dons d'un commerce sur une période : regroupe plusieurs bons, totaux figés à l'émission, numéro unique.                   |
+
+**Règles garanties par la base** : un lot n'a qu'un bon (`lot_id` unique), un bon n'appartient qu'à une attestation (`certificate_id`), les suppressions en cascade sont interdites (`ON DELETE RESTRICT`) pour ne jamais perdre l'historique d'un don, et les montants sont en `DECIMAL` (pas de flottants pour de l'argent).
+
+### Cycle de vie d'un lot
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> AVAILABLE : le commerce déclare le lot
+    AVAILABLE --> RESERVED : une association réserve
+    AVAILABLE --> CANCELLED : le commerce annule
+    AVAILABLE --> EXPIRED : date limite dépassée
+    RESERVED --> COLLECTED : retrait confirmé avec le code
+    RESERVED --> CANCELLED : annulation
+    COLLECTED --> CERTIFIED : attestation émise
+    CERTIFIED --> [*]
+    CANCELLED --> [*]
+    EXPIRED --> [*]
+```
+
+Chaque transition est une mise à jour **conditionnelle** (`UPDATE … WHERE status = 'AVAILABLE'`) : si deux associations réservent le même lot au même instant, une seule réussit, l'autre reçoit une erreur 409.
+
+## Diagrammes UML
+
+### Cas d'utilisation
+
+```mermaid
+flowchart LR
+    C(["👤 Commerce<br>donateur"])
+    A(["👤 Association"])
+    K(["👤 Coordination"])
+
+    subgraph Systeme["Le Panier Solidaire 91"]
+        direction LR
+        subgraph SC[" "]
+            direction TB
+            D(("Déclarer<br>un lot"))
+            S(("Suivre et<br>annuler ses lots"))
+            T(("Télécharger ses<br>attestations PDF"))
+        end
+        subgraph SA[" "]
+            direction TB
+            V(("Consulter les<br>lots disponibles"))
+            R(("Réserver<br>un lot"))
+            B(("Obtenir le bon<br>d'enlèvement"))
+            Q(("Confirmer la collecte<br>avec le code"))
+        end
+        subgraph SK[" "]
+            direction TB
+            I(("Valider les<br>inscriptions"))
+            G(("Produire une<br>attestation de dons"))
+            F(("Superviser<br>les flux"))
+        end
+        AUTH(("Se connecter /<br>se déconnecter"))
+    end
+
+    C --- D & S & T
+    A --- V & R & Q
+    I & G & F --- K
+    C & A --- AUTH --- K
+    R -. "«include»" .-> B
+    G -. "«include»" .-> T
+```
+
+### Séquence : réserver un lot (US-ASSO-02)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Association
+    participant W as PWA Next.js
+    participant API as API Express
+    participant DB as PostgreSQL
+
+    A->>W: « Réserver ce lot »
+    W->>API: POST /api/v1/lots/:id/claim (cookie de session)
+    API->>API: requireAuth + requireRole(ASSOCIATION)
+    API->>DB: BEGIN
+    API->>DB: UPDATE food_lot SET status = RESERVED<br>WHERE id = :id AND status = AVAILABLE
+    alt 1 ligne modifiée
+        API->>DB: INSERT collection_voucher (code PS91-XXXXX, code de retrait)
+        API->>DB: COMMIT
+        API-->>W: 201 { reservation }
+        W-->>A: Bon d'enlèvement affiché
+    else 0 ligne (déjà réservé par une autre association)
+        API->>DB: ROLLBACK
+        API-->>W: 409 LOT_ALREADY_RESERVED
+        W-->>A: « Ce lot vient d'être réservé »
+    end
+```
+
+### Séquence : confirmer la collecte (US-ASSO-03)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Bénévole (association)
+    actor C as Commerçant
+    participant API as API Express
+    participant DB as PostgreSQL
+
+    C->>A: Montre le code de retrait à 6 chiffres (visible du seul commerce)
+    A->>API: POST /api/v1/lots/:id/collect { code, poids et valeur réels }
+    API->>API: Limite : 10 codes faux par quart d'heure
+    API->>DB: Bon de cette association pour ce lot ?
+    alt code correct (comparaison à temps constant)
+        API->>DB: lot RESERVED → COLLECTED, bon : collected_at, poids, valeur
+        API-->>A: 200 « Collecte confirmée »
+    else code faux
+        API-->>A: 422 WRONG_CODE
+    end
+```
+
+### Séquence : produire une attestation de dons (US-COORD-02, US-COM-03)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor K as Coordination
+    actor C as Commerce
+    participant API as API Express
+    participant DB as PostgreSQL
+
+    K->>API: GET /coordination/certificates/preview?donorId&from&to
+    API->>DB: Bons COLLECTED non attestés du commerce sur la période
+    API-->>K: Lots inclus, totaux sur les valeurs réelles
+    K->>API: POST /coordination/certificates
+    API->>DB: BEGIN
+    API->>DB: UPDATE food_lot SET status = CERTIFIED WHERE status = COLLECTED
+    alt tous les lots basculent
+        API->>DB: INSERT tax_certificate (ATT-AAAA-NNNN, totaux figés)
+        API->>DB: Rattache les bons, COMMIT
+        API-->>K: 201 { certificate }
+    else un lot attesté entre-temps
+        API->>DB: ROLLBACK
+        API-->>K: 409 ALREADY_CERTIFIED
+    end
+    C->>API: GET /certificates/:id/pdf
+    API->>DB: Attestation de ce commerce ? (sinon 404)
+    API-->>C: PDF (reçu art. 238 bis CGI, modèle Cerfa 16216*01)
+```
+
+## API REST
+
+Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format `{ "error": "CODE", "message": "texte en français" }`.
+
+| Méthode | Route                                | Rôle                   | Effet                                                  |
+| ------- | ------------------------------------ | ---------------------- | ------------------------------------------------------ |
+| GET     | `/health`                            | public                 | Sonde de vie (Docker, CI)                              |
+| POST    | `/auth/login`                        | public                 | Connexion, pose le cookie `httpOnly` (limité en débit) |
+| POST    | `/auth/logout`                       | connecté               | Déconnexion                                            |
+| GET     | `/auth/me`                           | connecté               | Profil de l'utilisateur connecté                       |
+| POST    | `/lots`                              | COMMERCE               | Déclarer un lot                                        |
+| GET     | `/lots/mine`                         | COMMERCE               | Mes lots, avec le code de retrait des lots réservés    |
+| POST    | `/lots/:id/cancel`                   | COMMERCE               | Annuler un lot disponible                              |
+| GET     | `/lots/available`                    | ASSOCIATION            | Lots disponibles (filtrés selon le véhicule froid)     |
+| GET     | `/lots/:id/offer`                    | ASSOCIATION            | Détail d'un lot disponible                             |
+| POST    | `/lots/:id/claim`                    | ASSOCIATION            | Réserver, crée le bon d'enlèvement                     |
+| POST    | `/lots/:id/collect`                  | ASSOCIATION            | Confirmer la collecte avec le code de retrait          |
+| GET     | `/reservations`, `/reservations/:id` | ASSOCIATION            | Mes réservations et le détail d'un bon                 |
+| GET     | `/coordination/donors`               | COORDINATION           | Commerces donateurs                                    |
+| GET     | `/coordination/certificates/preview` | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)         |
+| GET     | `/coordination/certificates`         | COORDINATION           | Attestations émises                                    |
+| POST    | `/coordination/certificates`         | COORDINATION           | Émettre une attestation                                |
+| GET     | `/certificates`                      | COMMERCE               | Mes attestations                                       |
+| GET     | `/certificates/:id/pdf`              | COMMERCE, COORDINATION | PDF de l'attestation (404 si elle n'est pas la vôtre)  |
 
 ## Structure du dépôt
 
@@ -136,7 +404,13 @@ Navigateur (PWA)                    API REST /api/v1                  Données
 ├── apps/
 │   ├── api/                 API Express + Prisma
 │   │   ├── prisma/          schéma, migrations, jeu de démonstration
-│   │   ├── src/             app.ts, server.ts, routes/, lib/
+│   │   ├── assets/          logo noir des attestations PDF
+│   │   ├── src/             app.ts, server.ts
+│   │   │   ├── routes/      routeurs Express (HTTP, rôles)
+│   │   │   ├── schemas/     validation Zod des entrées
+│   │   │   ├── services/    règles métier et accès aux données
+│   │   │   ├── lib/         fonctions pures (calcul des attestations, PDF, codes, jetons)
+│   │   │   └── middlewares/ authentification et rôles
 │   │   └── test/            tests Vitest + Supertest
 │   └── web/                 PWA Next.js
 │       ├── public/brand/    logos et icônes
@@ -219,9 +493,11 @@ Chargés par `npm run db:seed`. Mot de passe commun : **`Panier91!demo`**.
 | Coordination           | `coordination@demo.panier91.test` | Coordination départementale                       |
 | Inscription en attente | `en-attente@demo.panier91.test`   | Compte à valider par la coordination              |
 
-Le jeu contient aussi cinq lots couvrant les statuts Disponible, Réservé et Attesté, deux bons de collecte et une attestation de don.
+Le jeu contient aussi sept lots couvrant les statuts Disponible, Réservé, Collecté et Attesté, leurs bons de collecte et une attestation de don (ATT-2026-0001).
 
 Pour essayer la confirmation de collecte : connectez-vous avec `commerce2@`, qui voit le code de retrait **482 915** sur « Pâtes et conserves ». Puis, avec `association@`, ouvrez Réservations, choisissez ce bon, cliquez sur « J'ai collecté ce lot » et saisissez ce code.
+
+Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « Produire une attestation de dons », choisissez la Boulangerie du Marché sur la dernière semaine : deux lots collectés (9,5 kg, 34,50 €) sont prêts à être attestés. Générez l'attestation, puis retrouvez-la avec `commerce@` dans l'onglet Attestations et téléchargez le PDF.
 
 ## Méthode de travail
 

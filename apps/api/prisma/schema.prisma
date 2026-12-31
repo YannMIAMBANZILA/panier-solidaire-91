@@ -48,21 +48,21 @@ enum LotStatus {
 }
 
 model Organization {
-  id         String           @id @default(uuid()) @db.Uuid
-  name       String           @db.VarChar(150)
-  type       OrganizationType
-  siret      String?          @unique @db.Char(14)
-  rnaNumber  String?          @unique @map("rna_number") @db.VarChar(10)
-  address    String           @db.VarChar(255)
-  postalCode String           @map("postal_code") @db.Char(5)
-  city       String           @db.VarChar(100)
-  phone      String?          @db.VarChar(20)
-  hasColdVehicle Boolean      @default(false) @map("has_cold_vehicle")
-  createdAt  DateTime         @default(now()) @map("created_at")
-  updatedAt  DateTime         @updatedAt @map("updated_at")
+  id             String           @id @default(uuid()) @db.Uuid
+  name           String           @db.VarChar(150)
+  type           OrganizationType
+  siret          String?          @unique @db.Char(14)
+  rnaNumber      String?          @unique @map("rna_number") @db.VarChar(10)
+  address        String           @db.VarChar(255)
+  postalCode     String           @map("postal_code") @db.Char(5)
+  city           String           @db.VarChar(100)
+  phone          String?          @db.VarChar(20)
+  hasColdVehicle Boolean          @default(false) @map("has_cold_vehicle")
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
 
   users           User[]
-  donatedLots     FoodLot[]          @relation("DonorLots")
+  donatedLots     FoodLot[]           @relation("DonorLots")
   vouchers        CollectionVoucher[]
   taxCertificates TaxCertificate[]
 
@@ -82,7 +82,8 @@ model User {
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  organization       Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  issuedCertificates TaxCertificate[]
 
   @@index([organizationId])
   @@map("app_user")
@@ -113,39 +114,47 @@ model FoodLot {
 }
 
 model CollectionVoucher {
-  id            String    @id @default(uuid()) @db.Uuid
-  code          String    @unique @db.VarChar(12)
+  id                String    @id @default(uuid()) @db.Uuid
+  code              String    @unique @db.VarChar(12)
   /// Code à 6 chiffres affiché chez le commerce, saisi par le bénévole au retrait (US-ASSO-03).
-  pickupCode    String    @map("pickup_code") @db.Char(6)
-  lotId         String    @unique @map("lot_id") @db.Uuid
-  associationId String    @map("association_id") @db.Uuid
-  reservedAt    DateTime  @default(now()) @map("reserved_at")
-  collectedAt   DateTime? @map("collected_at")
+  pickupCode        String    @map("pickup_code") @db.Char(6)
+  lotId             String    @unique @map("lot_id") @db.Uuid
+  associationId     String    @map("association_id") @db.Uuid
+  reservedAt        DateTime  @default(now()) @map("reserved_at")
+  collectedAt       DateTime? @map("collected_at")
   /// Poids et valeur constatés au retrait ; les valeurs déclarées restent sur le lot.
-  collectedWeightKg Decimal? @map("collected_weight_kg") @db.Decimal(7, 2)
-  collectedValueEur Decimal? @map("collected_value_eur") @db.Decimal(10, 2)
-  cancelledAt   DateTime? @map("cancelled_at")
-  cancelReason  String?   @map("cancel_reason") @db.VarChar(255)
+  collectedWeightKg Decimal?  @map("collected_weight_kg") @db.Decimal(7, 2)
+  collectedValueEur Decimal?  @map("collected_value_eur") @db.Decimal(10, 2)
+  cancelledAt       DateTime? @map("cancelled_at")
+  cancelReason      String?   @map("cancel_reason") @db.VarChar(255)
+  certificateId     String?   @map("certificate_id") @db.Uuid
 
-  lot         FoodLot      @relation(fields: [lotId], references: [id], onDelete: Restrict)
-  association Organization @relation(fields: [associationId], references: [id], onDelete: Restrict)
-  certificate TaxCertificate?
+  lot         FoodLot         @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  association Organization    @relation(fields: [associationId], references: [id], onDelete: Restrict)
+  certificate TaxCertificate? @relation(fields: [certificateId], references: [id], onDelete: Restrict)
 
   @@index([associationId])
+  @@index([certificateId])
   @@map("collection_voucher")
 }
 
 model TaxCertificate {
-  id         String   @id @default(uuid()) @db.Uuid
-  number     String   @unique @db.VarChar(20)
-  voucherId  String   @unique @map("voucher_id") @db.Uuid
-  donorId    String   @map("donor_id") @db.Uuid
-  valueEur   Decimal  @map("value_eur") @db.Decimal(10, 2)
-  issuedAt   DateTime @default(now()) @map("issued_at")
-  pdfPath    String?  @map("pdf_path") @db.VarChar(255)
+  /// Attestation de dons d'un commerce sur une période (US-COORD-02), non modifiable une fois émise.
+  id          String   @id @default(uuid()) @db.Uuid
+  number      String   @unique @db.VarChar(20)
+  donorId     String   @map("donor_id") @db.Uuid
+  periodStart DateTime @map("period_start") @db.Date
+  periodEnd   DateTime @map("period_end") @db.Date
+  /// Totaux figés à l'émission, calculés sur les valeurs et poids réels des bons.
+  valueEur    Decimal  @map("value_eur") @db.Decimal(10, 2)
+  weightKg    Decimal  @map("weight_kg") @db.Decimal(9, 2)
+  issuedAt    DateTime @default(now()) @map("issued_at")
+  issuedById  String?  @map("issued_by_id") @db.Uuid
+  pdfPath     String?  @map("pdf_path") @db.VarChar(255)
 
-  voucher CollectionVoucher @relation(fields: [voucherId], references: [id], onDelete: Restrict)
-  donor   Organization      @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  donor    Organization        @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  issuedBy User?               @relation(fields: [issuedById], references: [id], onDelete: SetNull)
+  vouchers CollectionVoucher[]
 
   @@index([donorId])
   @@map("tax_certificate")
