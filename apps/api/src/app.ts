@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { env } from "./lib/env.js";
 import { HttpError } from "./lib/http-error.js";
 import { createAuthRouter } from "./routes/auth.js";
+import { certificatesRouter, coordinationRouter } from "./routes/certificates.js";
 import { healthRouter } from "./routes/health.js";
 import { associationLotsRouter, reservationsRouter } from "./routes/association.js";
 import { lotsRouter } from "./routes/lots.js";
@@ -29,6 +30,8 @@ export function createApp(options: AppOptions = {}) {
   app.use("/api/v1/auth", createAuthRouter({ loginLimit: options.loginLimit }));
   app.use("/api/v1/lots", lotsRouter, associationLotsRouter);
   app.use("/api/v1/reservations", reservationsRouter);
+  app.use("/api/v1/coordination", coordinationRouter);
+  app.use("/api/v1/certificates", certificatesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: "NOT_FOUND", message: "Ressource introuvable" });

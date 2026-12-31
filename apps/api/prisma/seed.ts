@@ -17,8 +17,8 @@ function inDays(days: number, hour = 12): Date {
 }
 
 async function main() {
-  await prisma.taxCertificate.deleteMany();
   await prisma.collectionVoucher.deleteMany();
+  await prisma.taxCertificate.deleteMany();
   await prisma.foodLot.deleteMany();
   await prisma.user.deleteMany();
   await prisma.organization.deleteMany();
@@ -199,6 +199,35 @@ async function main() {
         donorId: boulangerie.id,
       },
     }),
+    // Collectés, pas encore attestés : la coordination peut générer une attestation (COORD-02).
+    prisma.foodLot.create({
+      data: {
+        title: "Baguettes et pains spéciaux",
+        category: "DRY",
+        weightKg: "7",
+        marketValueEur: "21.00",
+        expirationDate: inDays(-1),
+        expirationType: "DDM",
+        pickupStart: inDays(-2, 17),
+        pickupEnd: inDays(-2, 19),
+        status: "COLLECTED",
+        donorId: boulangerie.id,
+      },
+    }),
+    prisma.foodLot.create({
+      data: {
+        title: "Sandwichs et salades",
+        category: "FRESH",
+        weightKg: "3",
+        marketValueEur: "15.00",
+        expirationDate: inDays(-1),
+        expirationType: "DLC",
+        pickupStart: inDays(-1, 14),
+        pickupEnd: inDays(-1, 16),
+        status: "COLLECTED",
+        donorId: boulangerie.id,
+      },
+    }),
   ]);
 
   const reserved = lots[3];
@@ -208,9 +237,21 @@ async function main() {
   });
 
   const certified = lots[4];
-  const voucher = await prisma.collectionVoucher.create({
+  const certificate = await prisma.taxCertificate.create({
+    data: {
+      number: "ATT-2026-0001",
+      donorId: boulangerie.id,
+      periodStart: new Date(`${inDays(-3).toISOString().slice(0, 10)}T00:00:00.000Z`),
+      periodEnd: new Date(`${inDays(-3).toISOString().slice(0, 10)}T00:00:00.000Z`),
+      valueEur: "18.00",
+      weightKg: "6.00",
+      issuedAt: inDays(-2, 10),
+    },
+  });
+  await prisma.collectionVoucher.create({
     data: {
       code: "PS91-2M8WX",
+      certificateId: certificate.id,
       pickupCode: "730164",
       lotId: certified.id,
       associationId: asso.id,
@@ -220,16 +261,30 @@ async function main() {
       collectedValueEur: "18.00",
     },
   });
-  await prisma.taxCertificate.create({
+  await prisma.collectionVoucher.create({
     data: {
-      number: "ATT-2026-0001",
-      voucherId: voucher.id,
-      donorId: boulangerie.id,
-      valueEur: "18.00",
+      code: "PS91-5RTA9",
+      pickupCode: "215678",
+      lotId: lots[5].id,
+      associationId: asso.id,
+      reservedAt: inDays(-2, 15),
+      collectedAt: inDays(-2, 18),
+      collectedWeightKg: "6.5",
+      collectedValueEur: "19.50",
+    },
+  });
+  await prisma.collectionVoucher.create({
+    data: {
+      code: "PS91-9HKQ4",
+      pickupCode: "604139",
+      lotId: lots[6].id,
+      associationId: asso.id,
+      reservedAt: inDays(-1, 11),
+      collectedAt: inDays(-1, 15),
     },
   });
 
-  console.log("Jeu de démonstration chargé : 6 comptes, 4 organisations, 5 lots.");
+  console.log("Jeu de démonstration chargé : 6 comptes, 4 organisations, 7 lots.");
 }
 
 main()
