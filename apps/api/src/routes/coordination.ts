@@ -4,6 +4,7 @@ import { computeCertificate } from "../lib/certificates.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
+import { parseLotFilters } from "../schemas/lot-filters.js";
 import { parsePeriod } from "../schemas/period.js";
 import { reviewDecisionSchema } from "../schemas/registration.js";
 import { issueCertificate } from "../services/certificate-issue.js";
@@ -13,13 +14,17 @@ import {
   donorOrThrow,
   serializeCertificate,
 } from "../services/certificate-queries.js";
+import { getNetworkLot, listNetworkLots } from "../services/coordination-lots.js";
 import {
   countPendingRegistrations,
   listPendingRegistrations,
   reviewRegistration,
 } from "../services/registration.js";
 
-/** Espace coordination : inscriptions (US-COORD-01) et attestations de dons (US-COORD-02). */
+/**
+ * Espace coordination : inscriptions (US-COORD-01), attestations de dons (US-COORD-02)
+ * et suivi des lots du réseau (US-COORD-04).
+ */
 export const coordinationRouter = Router();
 coordinationRouter.use(requireAuth, requireRole("COORDINATION"));
 
@@ -96,4 +101,18 @@ coordinationRouter.post("/registrations/:id/reject", async (req, res) => {
     reason: parsed.data.reason,
   });
   res.json({ registration: result });
+});
+
+/* Suivi des lots par urgence (US-COORD-04, écrans E-COORD-02 et E-COORD-05) */
+
+/** GET /api/v1/coordination/lots : lots filtrés, triés par urgence, et indicateurs sur 7 jours. */
+coordinationRouter.get("/lots", async (req, res) => {
+  res.json(await listNetworkLots(parseLotFilters(req.query)));
+});
+
+/** GET /api/v1/coordination/lots/:id : fiche d'un lot et son historique. */
+coordinationRouter.get("/lots/:id", async (req, res) => {
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) throw new HttpError(404, "NOT_FOUND", "Lot introuvable");
+  res.json({ lot: await getNetworkLot(id.data) });
 });

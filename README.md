@@ -400,6 +400,8 @@ Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format 
 | POST    | `/coordination/registrations/:id/approve` | COORDINATION           | Valider une inscription                                    |
 | POST    | `/coordination/registrations/:id/reject`  | COORDINATION           | Refuser avec un motif, envoyé par e-mail                   |
 | GET     | `/coordination/donors`                    | COORDINATION           | Commerces donateurs                                        |
+| GET     | `/coordination/lots`                      | COORDINATION           | Lots du réseau filtrés et triés par urgence, indicateurs   |
+| GET     | `/coordination/lots/:id`                  | COORDINATION           | Fiche d'un lot et historique de ses statuts                |
 | GET     | `/coordination/certificates/preview`      | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)             |
 | GET     | `/coordination/certificates`              | COORDINATION           | Attestations émises                                        |
 | POST    | `/coordination/certificates`              | COORDINATION           | Émettre une attestation                                    |
@@ -508,6 +510,8 @@ Le jeu contient aussi sept lots couvrant les statuts Disponible, Réservé, Coll
 Pour essayer la confirmation de collecte : connectez-vous avec `commerce2@`, qui voit le code de retrait **482 915** sur « Pâtes et conserves ». Puis, avec `association@`, ouvrez Réservations, choisissez ce bon, cliquez sur « J'ai collecté ce lot » et saisissez ce code.
 
 Pour essayer les inscriptions : sur la page de connexion, « Demander une inscription » (un SIRET ou un RNA valide est exigé, code postal en 91). Puis, avec `coordination@`, ouvrez « Inscriptions à valider » : validez ou refusez avec un motif. En développement, l'e-mail envoyé à la structure s'affiche dans les journaux de l'API (`[mail]`).
+
+Pour essayer le suivi des lots : avec `coordination@`, ouvrez « Suivi des lots ». Les lots non réservés dont le créneau finit dans moins de 2 h sont en tête, signalés par ⚠ et un texte. Filtrez par statut, commerce ou période, puis ouvrez un lot pour voir son historique. Un lot disponible dont le créneau est passé apparaît « Expiré » : le statut est recalculé à chaque lecture, sans tâche planifiée.
 
 Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « Produire une attestation de dons », choisissez la Boulangerie du Marché sur la dernière semaine : deux lots collectés (9,5 kg, 34,50 €) sont prêts à être attestés. Générez l'attestation, puis retrouvez-la avec `commerce@` dans l'onglet Attestations et téléchargez le PDF.
 

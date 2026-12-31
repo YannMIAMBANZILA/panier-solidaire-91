@@ -5,6 +5,7 @@ import { startOfTodayInParis, todayInParis } from "../lib/dates.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
+import { expireOverdueLots } from "../services/lot-expiry.js";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -128,6 +129,7 @@ lotsRouter.post("/", requireRole("COMMERCE"), async (req, res) => {
  */
 lotsRouter.get("/mine", requireRole("COMMERCE"), async (req, res) => {
   const donorId = donorIdOf(req.user!.organizationId);
+  await expireOverdueLots();
   const scope = req.query.scope === "all" ? "all" : "today";
   const startOfDay = startOfTodayInParis();
   const where: Prisma.FoodLotWhereInput =

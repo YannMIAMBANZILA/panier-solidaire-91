@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FileText, UserPlus } from "lucide-react";
+import { FileText, PackageSearch, UserPlus } from "lucide-react";
 import { ProfileHome } from "@/components/profile-home";
 import { apiGet } from "@/lib/api";
 import { ROLE_LABEL } from "@/lib/roles";
@@ -20,6 +20,12 @@ export default async function Page() {
         pending === 0
           ? "Aucune demande en attente"
           : `${pending} demande${pending > 1 ? "s" : ""} en attente`,
+    },
+    {
+      href: "/coordination/lots",
+      icon: PackageSearch,
+      label: "Suivi des lots",
+      detail: "Tous les lots du réseau, les plus urgents en tête",
     },
     {
       href: "/coordination/attestations",

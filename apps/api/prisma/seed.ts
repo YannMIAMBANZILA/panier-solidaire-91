@@ -271,6 +271,19 @@ async function main() {
     }),
   ]);
 
+  // Date de déclaration plausible (6 h avant le créneau, jamais dans le futur) pour que
+  // l'historique de la fiche lot (E-COORD-05) se lise dans l'ordre : déclaré, réservé, collecté.
+  await Promise.all(
+    lots.map((lot) =>
+      prisma.foodLot.update({
+        where: { id: lot.id },
+        data: {
+          createdAt: new Date(Math.min(Date.now(), lot.pickupStart.getTime() - 6 * 3600 * 1000)),
+        },
+      }),
+    ),
+  );
+
   const reserved = lots[3];
   await prisma.collectionVoucher.create({
     // Code de retrait fixe pour la démo : affiché au commerce, saisi par l'association.
