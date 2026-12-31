@@ -203,17 +203,21 @@ async function main() {
 
   const reserved = lots[3];
   await prisma.collectionVoucher.create({
-    data: { code: "PS91-7K3QZ", lotId: reserved.id, associationId: asso.id },
+    // Code de retrait fixe pour la démo : affiché au commerce, saisi par l'association.
+    data: { code: "PS91-7K3QZ", pickupCode: "482915", lotId: reserved.id, associationId: asso.id },
   });
 
   const certified = lots[4];
   const voucher = await prisma.collectionVoucher.create({
     data: {
       code: "PS91-2M8WX",
+      pickupCode: "730164",
       lotId: certified.id,
       associationId: asso.id,
       reservedAt: inDays(-3, 15),
       collectedAt: inDays(-3, 18),
+      collectedWeightKg: certified.weightKg,
+      collectedValueEur: "18.00",
     },
   });
   await prisma.taxCertificate.create({

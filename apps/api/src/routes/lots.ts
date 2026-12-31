@@ -59,6 +59,9 @@ const lotSelect = {
     select: {
       reservedAt: true,
       collectedAt: true,
+      pickupCode: true,
+      collectedWeightKg: true,
+      collectedValueEur: true,
       association: { select: { name: true, city: true } },
     },
   },
@@ -73,6 +76,13 @@ export function serializeLot(lot: LotRow) {
     weightKg: Number(lot.weightKg),
     marketValueEur: Number(lot.marketValueEur),
     expirationDate: lot.expirationDate.toISOString().slice(0, 10),
+    voucher: lot.voucher && {
+      ...lot.voucher,
+      collectedWeightKg:
+        lot.voucher.collectedWeightKg === null ? null : Number(lot.voucher.collectedWeightKg),
+      collectedValueEur:
+        lot.voucher.collectedValueEur === null ? null : Number(lot.voucher.collectedValueEur),
+    },
   };
 }
 

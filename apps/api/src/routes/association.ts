@@ -1,16 +1,19 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { FoodCategory, Prisma } from "../generated/prisma/client.js";
 import { todayInParis } from "../lib/dates.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
-import { newVoucherCode } from "../lib/voucher-code.js";
+import { newPickupCode, newVoucherCode } from "../lib/voucher-code.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 
 /**
  * Parcours association (sprint 2) :
  * - US-ASSO-01 : lots disponibles, filtrés selon la chaîne du froid ;
- * - US-ASSO-02 : réservation univoque et bons de collecte.
+ * - US-ASSO-02 : réservation univoque et bons de collecte ;
+ * - US-ASSO-03 : confirmation de la collecte sur place.
  */
 
 const COLD_CATEGORIES: FoodCategory[] = ["FRESH", "FROZEN"];
@@ -46,6 +49,8 @@ const reservationSelect = {
   code: true,
   reservedAt: true,
   collectedAt: true,
+  collectedWeightKg: true,
+  collectedValueEur: true,
   cancelledAt: true,
   lot: { select: offerSelect },
 } satisfies Prisma.CollectionVoucherSelect;
@@ -53,7 +58,12 @@ const reservationSelect = {
 type ReservationRow = Prisma.CollectionVoucherGetPayload<{ select: typeof reservationSelect }>;
 
 function serializeReservation(v: ReservationRow) {
-  return { ...v, lot: serializeOffer(v.lot) };
+  return {
+    ...v,
+    collectedWeightKg: v.collectedWeightKg === null ? null : Number(v.collectedWeightKg),
+    collectedValueEur: v.collectedValueEur === null ? null : Number(v.collectedValueEur),
+    lot: serializeOffer(v.lot),
+  };
 }
 
 /** L'association du bénévole connecté, avec sa capacité « froid » (relue en base à chaque appel). */
@@ -156,7 +166,12 @@ associationLotsRouter.post("/:id/claim", ...asAssociation, async (req, res) => {
     const { count } = await tx.foodLot.updateMany({ where, data: { status: "RESERVED" } });
     if (count === 0) return null;
     return tx.collectionVoucher.create({
-      data: { code: newVoucherCode(), lotId: id.data, associationId: asso.id },
+      data: {
+        code: newVoucherCode(),
+        pickupCode: newPickupCode(),
+        lotId: id.data,
+        associationId: asso.id,
+      },
       select: reservationSelect,
     });
   });
@@ -188,6 +203,111 @@ associationLotsRouter.post("/:id/claim", ...asAssociation, async (req, res) => {
     throw new HttpError(409, "LOT_NOT_AVAILABLE", "Ce lot n'est plus disponible.");
   }
   res.status(201).json({ reservation: serializeReservation(reservation) });
+});
+
+const collectSchema = z.object({
+  code: z
+    .string()
+    .transform((v) => v.replace(/\s/g, ""))
+    .pipe(z.string().regex(/^\d{6}$/, "Le code compte 6 chiffres")),
+  weightKg: z.number().positive("Indiquez un poids supérieur à 0").max(9999.99).optional(),
+  marketValueEur: z
+    .number()
+    .min(0, "La valeur ne peut pas être négative")
+    .max(99999999.99)
+    .optional(),
+});
+
+/** 10 codes faux par quart d'heure et par bénévole : 6 chiffres ne se devinent pas en 10 essais. */
+const collectLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user!.id,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    error: "TOO_MANY_ATTEMPTS",
+    message: "Trop de codes erronés. Réessayez dans un quart d'heure ou contactez la coordination.",
+  },
+});
+
+function sameCode(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/**
+ * POST /api/v1/lots/:id/collect : confirmer la collecte sur place (US-ASSO-03).
+ * Seule l'association qui a réservé peut le faire, avec le code affiché chez le commerce.
+ * Le poids et la valeur constatés sont enregistrés sur le bon (les valeurs déclarées restent
+ * sur le lot) ; ce sont eux qui serviront à l'attestation de don.
+ */
+associationLotsRouter.post("/:id/collect", ...asAssociation, collectLimiter, async (req, res) => {
+  const asso = await associationOf(req.user!.organizationId);
+  const id = idParam.safeParse(req.params.id);
+  if (!id.success) throw new HttpError(404, "NOT_FOUND", "Réservation introuvable");
+  const parsed = collectSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "VALIDATION_ERROR",
+      message: "Certains champs sont à corriger",
+      fields: z.flattenError(parsed.error).fieldErrors,
+    });
+    return;
+  }
+  const { code, weightKg, marketValueEur } = parsed.data;
+
+  // Le bon d'une autre association reste invisible : 404, comme pour un lot inconnu.
+  const voucher = await prisma.collectionVoucher.findFirst({
+    where: { lotId: id.data, associationId: asso.id },
+    select: {
+      id: true,
+      pickupCode: true,
+      cancelledAt: true,
+      lot: { select: { status: true, weightKg: true, marketValueEur: true } },
+    },
+  });
+  if (!voucher) throw new HttpError(404, "NOT_FOUND", "Réservation introuvable");
+  if (voucher.lot.status !== "RESERVED" || voucher.cancelledAt) {
+    throw new HttpError(
+      409,
+      "LOT_NOT_RESERVED",
+      voucher.lot.status === "COLLECTED" || voucher.lot.status === "CERTIFIED"
+        ? "Cette collecte est déjà confirmée."
+        : "Ce lot n'est plus réservé : la collecte ne peut pas être confirmée.",
+    );
+  }
+  if (!sameCode(code, voucher.pickupCode)) {
+    throw new HttpError(
+      422,
+      "WRONG_CODE",
+      "Code incorrect. Demandez au commerçant le code affiché sur son écran « Mes lots ».",
+    );
+  }
+
+  const reservation = await prisma.$transaction(async (tx) => {
+    // Mise à jour conditionnelle : deux confirmations simultanées ne passent qu'une fois.
+    const { count } = await tx.foodLot.updateMany({
+      where: { id: id.data, status: "RESERVED" },
+      data: { status: "COLLECTED" },
+    });
+    if (count === 0) return null;
+    return tx.collectionVoucher.update({
+      where: { id: voucher.id },
+      data: {
+        collectedAt: new Date(),
+        collectedWeightKg: weightKg ?? voucher.lot.weightKg,
+        collectedValueEur: marketValueEur ?? voucher.lot.marketValueEur,
+      },
+      select: reservationSelect,
+    });
+  });
+  if (!reservation) {
+    throw new HttpError(409, "LOT_NOT_RESERVED", "Cette collecte est déjà confirmée.");
+  }
+  res.json({ reservation: serializeReservation(reservation) });
 });
 
 export const reservationsRouter = Router();

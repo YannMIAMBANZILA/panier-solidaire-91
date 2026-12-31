@@ -24,6 +24,7 @@ const ROUTES: Route[] = [
   { method: "get", path: "/api/v1/lots/available", allowed: ["ASSOCIATION"] },
   { method: "get", path: `/api/v1/lots/${SAMPLE_ID}/offer`, allowed: ["ASSOCIATION"] },
   { method: "post", path: `/api/v1/lots/${SAMPLE_ID}/claim`, allowed: ["ASSOCIATION"] },
+  { method: "post", path: `/api/v1/lots/${SAMPLE_ID}/collect`, allowed: ["ASSOCIATION"] },
   { method: "get", path: "/api/v1/reservations", allowed: ["ASSOCIATION"] },
   { method: "get", path: `/api/v1/reservations/${SAMPLE_ID}`, allowed: ["ASSOCIATION"] },
 ];
