@@ -6,7 +6,7 @@ import { HOME_BY_ROLE, roleForPath } from "@/lib/roles";
  * Contrôle d'accès aux pages (US-AUTH-03) :
  * - page d'un profil sans session → /connexion?suite=… ;
  * - page d'un autre profil → accueil du profil connecté ;
- * - /connexion déjà connecté → accueil du profil, sauf ?session=invalide (cookie effacé).
+ * - /connexion ou /inscription déjà connecté → accueil du profil, sauf ?session=invalide.
  * L'API refait toujours ses propres contrôles : ceci ne protège que la navigation.
  */
 export async function proxy(request: NextRequest) {
@@ -39,7 +39,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  if (pathname === "/connexion") {
+  if (pathname === "/connexion" || pathname === "/inscription") {
     return session
       ? NextResponse.redirect(new URL(HOME_BY_ROLE[session.role], request.url))
       : NextResponse.next();
@@ -59,5 +59,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/connexion", "/commerce/:path*", "/association/:path*", "/coordination/:path*"],
+  matcher: [
+    "/connexion",
+    "/inscription",
+    "/commerce/:path*",
+    "/association/:path*",
+    "/coordination/:path*",
+  ],
 };

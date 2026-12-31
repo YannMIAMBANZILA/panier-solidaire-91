@@ -29,7 +29,7 @@ async function main() {
     data: {
       name: "Boulangerie du Marché",
       type: "DONOR_COMMERCE",
-      siret: "12345678900011",
+      siret: "12345678900015",
       address: "12 place du Marché",
       postalCode: "91100",
       city: "Corbeil-Essonnes",
@@ -39,7 +39,7 @@ async function main() {
     data: {
       name: "Supérette Les Halles",
       type: "DONOR_COMMERCE",
-      siret: "98765432100022",
+      siret: "98765432100023",
       address: "3 rue des Halles",
       postalCode: "91000",
       city: "Évry-Courcouronnes",
@@ -94,15 +94,56 @@ async function main() {
         role: "COORDINATION",
         status: "ACTIVE",
       },
-      {
-        email: "en-attente@demo.panier91.test",
-        passwordHash,
-        firstName: "Aïcha",
-        lastName: "Benali",
-        role: "ASSOCIATION",
-        status: "PENDING",
-      },
     ],
+  });
+
+  // Demandes d'inscription en attente (US-AUTH-02), à instruire sur l'écran E-COORD-01.
+  const restosQuartier = await prisma.organization.create({
+    data: {
+      name: "Les Restos du Quartier",
+      type: "BENEFICIARY_ASSO",
+      rnaNumber: "W913000045",
+      address: "21 rue Jean Jaurès",
+      postalCode: "91200",
+      city: "Athis-Mons",
+      hasColdVehicle: false,
+    },
+  });
+  const primeur = await prisma.organization.create({
+    data: {
+      name: "Primeur du Marché",
+      type: "DONOR_COMMERCE",
+      siret: "55234167800019",
+      address: "5 rue du Marché",
+      postalCode: "91150",
+      city: "Étampes",
+    },
+  });
+  await prisma.user.create({
+    data: {
+      email: "en-attente@demo.panier91.test",
+      passwordHash,
+      firstName: "Aïcha",
+      lastName: "Benali",
+      role: "ASSOCIATION",
+      status: "PENDING",
+      privacyConsentAt: inDays(-2),
+      createdAt: inDays(-2, 9),
+      organizationId: restosQuartier.id,
+    },
+  });
+  await prisma.user.create({
+    data: {
+      email: "primeur@demo.panier91.test",
+      passwordHash,
+      firstName: "Julien",
+      lastName: "Lefèvre",
+      role: "COMMERCE",
+      status: "PENDING",
+      privacyConsentAt: inDays(-1),
+      createdAt: inDays(-1, 18),
+      organizationId: primeur.id,
+    },
   });
 
   // Sans véhicule frigorifique : ne voit pas les lots frais et surgelés (US-ASSO-01).
@@ -284,7 +325,9 @@ async function main() {
     },
   });
 
-  console.log("Jeu de démonstration chargé : 6 comptes, 4 organisations, 7 lots.");
+  console.log(
+    "Jeu de démonstration chargé : 7 comptes, 6 organisations, 7 lots, 2 inscriptions en attente.",
+  );
 }
 
 main()

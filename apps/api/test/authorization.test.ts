@@ -31,6 +31,18 @@ const ROUTES: Route[] = [
   { method: "get", path: "/api/v1/coordination/certificates", allowed: ["COORDINATION"] },
   { method: "get", path: "/api/v1/coordination/certificates/preview", allowed: ["COORDINATION"] },
   { method: "post", path: "/api/v1/coordination/certificates", allowed: ["COORDINATION"] },
+  { method: "get", path: "/api/v1/coordination/registrations", allowed: ["COORDINATION"] },
+  { method: "get", path: "/api/v1/coordination/registrations/count", allowed: ["COORDINATION"] },
+  {
+    method: "post",
+    path: `/api/v1/coordination/registrations/${SAMPLE_ID}/approve`,
+    allowed: ["COORDINATION"],
+  },
+  {
+    method: "post",
+    path: `/api/v1/coordination/registrations/${SAMPLE_ID}/reject`,
+    allowed: ["COORDINATION"],
+  },
   { method: "get", path: "/api/v1/certificates", allowed: ["COMMERCE"] },
   {
     method: "get",

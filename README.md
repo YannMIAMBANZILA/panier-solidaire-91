@@ -162,6 +162,7 @@ erDiagram
     FOOD_LOT ||--o| COLLECTION_VOUCHER : "fait l'objet de"
     TAX_CERTIFICATE ||--|{ COLLECTION_VOUCHER : "atteste"
     USER |o--o{ TAX_CERTIFICATE : "émet (coordination)"
+    USER |o--o{ USER : "instruit (coordination)"
 
     ORGANIZATION {
         uuid id PK
@@ -181,7 +182,10 @@ erDiagram
         varchar first_name
         varchar last_name
         enum role "COMMERCE, ASSOCIATION, COORDINATION"
-        enum status "PENDING, ACTIVE, SUSPENDED"
+        enum status "PENDING, ACTIVE, SUSPENDED, REJECTED"
+        timestamp privacy_consent_at "consentement RGPD"
+        uuid reviewed_by_id FK "coordination"
+        varchar review_note "motif du refus"
         uuid organization_id FK
     }
     FOOD_LOT {
@@ -376,26 +380,31 @@ sequenceDiagram
 
 Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format `{ "error": "CODE", "message": "texte en français" }`.
 
-| Méthode | Route                                | Rôle                   | Effet                                                  |
-| ------- | ------------------------------------ | ---------------------- | ------------------------------------------------------ |
-| GET     | `/health`                            | public                 | Sonde de vie (Docker, CI)                              |
-| POST    | `/auth/login`                        | public                 | Connexion, pose le cookie `httpOnly` (limité en débit) |
-| POST    | `/auth/logout`                       | connecté               | Déconnexion                                            |
-| GET     | `/auth/me`                           | connecté               | Profil de l'utilisateur connecté                       |
-| POST    | `/lots`                              | COMMERCE               | Déclarer un lot                                        |
-| GET     | `/lots/mine`                         | COMMERCE               | Mes lots, avec le code de retrait des lots réservés    |
-| POST    | `/lots/:id/cancel`                   | COMMERCE               | Annuler un lot disponible                              |
-| GET     | `/lots/available`                    | ASSOCIATION            | Lots disponibles (filtrés selon le véhicule froid)     |
-| GET     | `/lots/:id/offer`                    | ASSOCIATION            | Détail d'un lot disponible                             |
-| POST    | `/lots/:id/claim`                    | ASSOCIATION            | Réserver, crée le bon d'enlèvement                     |
-| POST    | `/lots/:id/collect`                  | ASSOCIATION            | Confirmer la collecte avec le code de retrait          |
-| GET     | `/reservations`, `/reservations/:id` | ASSOCIATION            | Mes réservations et le détail d'un bon                 |
-| GET     | `/coordination/donors`               | COORDINATION           | Commerces donateurs                                    |
-| GET     | `/coordination/certificates/preview` | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)         |
-| GET     | `/coordination/certificates`         | COORDINATION           | Attestations émises                                    |
-| POST    | `/coordination/certificates`         | COORDINATION           | Émettre une attestation                                |
-| GET     | `/certificates`                      | COMMERCE               | Mes attestations                                       |
-| GET     | `/certificates/:id/pdf`              | COMMERCE, COORDINATION | PDF de l'attestation (404 si elle n'est pas la vôtre)  |
+| Méthode | Route                                     | Rôle                   | Effet                                                      |
+| ------- | ----------------------------------------- | ---------------------- | ---------------------------------------------------------- |
+| GET     | `/health`                                 | public                 | Sonde de vie (Docker, CI)                                  |
+| POST    | `/auth/login`                             | public                 | Connexion, pose le cookie `httpOnly` (limité en débit)     |
+| POST    | `/auth/register`                          | public                 | Demande d'inscription, compte en attente (limité en débit) |
+| POST    | `/auth/logout`                            | connecté               | Déconnexion                                                |
+| GET     | `/auth/me`                                | connecté               | Profil de l'utilisateur connecté                           |
+| POST    | `/lots`                                   | COMMERCE               | Déclarer un lot                                            |
+| GET     | `/lots/mine`                              | COMMERCE               | Mes lots, avec le code de retrait des lots réservés        |
+| POST    | `/lots/:id/cancel`                        | COMMERCE               | Annuler un lot disponible                                  |
+| GET     | `/lots/available`                         | ASSOCIATION            | Lots disponibles (filtrés selon le véhicule froid)         |
+| GET     | `/lots/:id/offer`                         | ASSOCIATION            | Détail d'un lot disponible                                 |
+| POST    | `/lots/:id/claim`                         | ASSOCIATION            | Réserver, crée le bon d'enlèvement                         |
+| POST    | `/lots/:id/collect`                       | ASSOCIATION            | Confirmer la collecte avec le code de retrait              |
+| GET     | `/reservations`, `/reservations/:id`      | ASSOCIATION            | Mes réservations et le détail d'un bon                     |
+| GET     | `/coordination/registrations`             | COORDINATION           | Demandes d'inscription en attente                          |
+| GET     | `/coordination/registrations/count`       | COORDINATION           | Nombre de demandes en attente                              |
+| POST    | `/coordination/registrations/:id/approve` | COORDINATION           | Valider une inscription                                    |
+| POST    | `/coordination/registrations/:id/reject`  | COORDINATION           | Refuser avec un motif, envoyé par e-mail                   |
+| GET     | `/coordination/donors`                    | COORDINATION           | Commerces donateurs                                        |
+| GET     | `/coordination/certificates/preview`      | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)             |
+| GET     | `/coordination/certificates`              | COORDINATION           | Attestations émises                                        |
+| POST    | `/coordination/certificates`              | COORDINATION           | Émettre une attestation                                    |
+| GET     | `/certificates`                           | COMMERCE               | Mes attestations                                           |
+| GET     | `/certificates/:id/pdf`                   | COMMERCE, COORDINATION | PDF de l'attestation (404 si elle n'est pas la vôtre)      |
 
 ## Structure du dépôt
 
@@ -491,11 +500,14 @@ Chargés par `npm run db:seed`. Mot de passe commun : **`Panier91!demo`**.
 | Association            | `association@demo.panier91.test`  | Entraide Alimentaire Essonne (véhicule réfrigéré) |
 | Association            | `association2@demo.panier91.test` | Les Restos du Cœur de Ris (sans véhicule froid)   |
 | Coordination           | `coordination@demo.panier91.test` | Coordination départementale                       |
-| Inscription en attente | `en-attente@demo.panier91.test`   | Compte à valider par la coordination              |
+| Inscription en attente | `en-attente@demo.panier91.test`   | Les Restos du Quartier (association à valider)    |
+| Inscription en attente | `primeur@demo.panier91.test`      | Primeur du Marché (commerce à valider)            |
 
 Le jeu contient aussi sept lots couvrant les statuts Disponible, Réservé, Collecté et Attesté, leurs bons de collecte et une attestation de don (ATT-2026-0001).
 
 Pour essayer la confirmation de collecte : connectez-vous avec `commerce2@`, qui voit le code de retrait **482 915** sur « Pâtes et conserves ». Puis, avec `association@`, ouvrez Réservations, choisissez ce bon, cliquez sur « J'ai collecté ce lot » et saisissez ce code.
+
+Pour essayer les inscriptions : sur la page de connexion, « Demander une inscription » (un SIRET ou un RNA valide est exigé, code postal en 91). Puis, avec `coordination@`, ouvrez « Inscriptions à valider » : validez ou refusez avec un motif. En développement, l'e-mail envoyé à la structure s'affiche dans les journaux de l'API (`[mail]`).
 
 Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « Produire une attestation de dons », choisissez la Boulangerie du Marché sur la dernière semaine : deux lots collectés (9,5 kg, 34,50 €) sont prêts à être attestés. Générez l'attestation, puis retrouvez-la avec `commerce@` dans l'onglet Attestations et téléchargez le PDF.
 
