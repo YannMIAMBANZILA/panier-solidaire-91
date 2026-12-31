@@ -11,13 +11,25 @@ const API_URL = process.env.API_INTERNAL_URL ?? "http://localhost:4000";
  */
 const SESSION_REFUSED = "/connexion?session=invalide";
 
+/**
+ * GET vers l'API avec le cookie de session. Si l'API ne répond pas, l'erreur remonte
+ * jusqu'à error.tsx, qui affiche « Service momentanément indisponible » (PS91-43).
+ */
+async function fetchApi(path: string): Promise<Response> {
+  const store = await cookies();
+  try {
+    return await fetch(`${API_URL}/api/v1${path}`, {
+      headers: { cookie: store.toString() },
+      cache: "no-store",
+    });
+  } catch (cause) {
+    throw new Error(`API injoignable sur ${API_URL} (GET ${path})`, { cause });
+  }
+}
+
 /** Appel GET de l'API depuis un composant serveur, en transmettant le cookie de session. */
 export async function apiGet<T>(path: string): Promise<T> {
-  const store = await cookies();
-  const res = await fetch(`${API_URL}/api/v1${path}`, {
-    headers: { cookie: store.toString() },
-    cache: "no-store",
-  });
+  const res = await fetchApi(path);
   if (res.status === 401) redirect(SESSION_REFUSED);
   if (!res.ok) throw new Error(`API ${path} : ${res.status}`);
   return res.json() as Promise<T>;
@@ -25,11 +37,7 @@ export async function apiGet<T>(path: string): Promise<T> {
 
 /** Comme apiGet, mais renvoie null si la ressource n'existe pas (404) : à suivre d'un notFound(). */
 export async function apiGetOptional<T>(path: string): Promise<T | null> {
-  const store = await cookies();
-  const res = await fetch(`${API_URL}/api/v1${path}`, {
-    headers: { cookie: store.toString() },
-    cache: "no-store",
-  });
+  const res = await fetchApi(path);
   if (res.status === 401) redirect(SESSION_REFUSED);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`API ${path} : ${res.status}`);
