@@ -6,7 +6,7 @@ import { HOME_BY_ROLE, roleForPath } from "@/lib/roles";
  * Contrôle d'accès aux pages (US-AUTH-03) :
  * - page d'un profil sans session → /connexion?suite=… ;
  * - page d'un autre profil → accueil du profil connecté ;
- * - /connexion déjà connecté → accueil du profil.
+ * - /connexion déjà connecté → accueil du profil, sauf ?session=invalide (cookie effacé).
  * L'API refait toujours ses propres contrôles : ceci ne protège que la navigation.
  */
 export async function proxy(request: NextRequest) {
@@ -28,6 +28,14 @@ export async function proxy(request: NextRequest) {
     if (required) url.searchParams.set("suite", `${pathname}${search}`);
     const response = NextResponse.redirect(url);
     response.cookies.delete(SESSION_COOKIE);
+    return response;
+  }
+
+  // Jeton bien signé mais refusé par l'API (compte supprimé ou désactivé) : lib/api.ts
+  // renvoie ici ; on efface le cookie au lieu de rediriger vers l'accueil du profil (PS91-42).
+  if (pathname === "/connexion" && request.nextUrl.searchParams.get("session") === "invalide") {
+    const response = NextResponse.next();
+    if (token) response.cookies.delete(SESSION_COOKIE);
     return response;
   }
 
