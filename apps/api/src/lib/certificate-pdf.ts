@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 
 /**
@@ -42,8 +43,11 @@ const shortDay = (d: Date) =>
 /** Les bornes de période sont des dates (colonnes DATE) : à lire en UTC. */
 const dateOnly = (d: Date) => day(d, "UTC");
 
-const GREEN = "#0f5f5a";
-const MUTED = "#555555";
+/** Document fiscal imprimable : noir et gris seulement, logo noir (docs/design/logos/logo5-noir.svg). */
+const TITLE = "#000000";
+const MUTED = "#444444";
+const LOGO = fileURLToPath(new URL("../../assets/logo-noir.png", import.meta.url));
+const LOGO_SIZE = 64;
 
 export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> {
   const doc = new PDFDocument({
@@ -64,13 +68,19 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
 
   const width = doc.page.width - 100;
 
-  // En-tête
-  doc.fillColor(GREEN).font("Helvetica-Bold").fontSize(16).text("Le Panier Solidaire 91");
+  // En-tête : logo centré, nom et devise de l'organisme bénéficiaire
+  doc.image(LOGO, (doc.page.width - LOGO_SIZE) / 2, doc.y, { width: LOGO_SIZE });
+  doc.y += LOGO_SIZE + 6;
+  doc
+    .fillColor(TITLE)
+    .font("Helvetica-Bold")
+    .fontSize(16)
+    .text("Le Panier Solidaire 91", { align: "center" });
   doc
     .fillColor(MUTED)
     .font("Helvetica")
     .fontSize(9)
-    .text("Ensemble contre le gaspillage alimentaire en Essonne");
+    .text("Ensemble contre le gaspillage alimentaire en Essonne", { align: "center" });
   doc.moveDown(1.2);
   doc
     .fillColor("black")
@@ -93,7 +103,7 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
   doc.moveDown(1);
 
   const block = (title: string, rows: string[]) => {
-    doc.fillColor(GREEN).font("Helvetica-Bold").fontSize(11).text(title);
+    doc.fillColor(TITLE).font("Helvetica-Bold").fontSize(11).text(title);
     doc.fillColor("black").font("Helvetica").fontSize(10);
     for (const r of rows) doc.text(clean(r));
     doc.moveDown(0.8);
