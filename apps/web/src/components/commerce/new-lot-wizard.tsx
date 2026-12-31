@@ -6,6 +6,7 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Field } from "@/components/ui/field";
+import { apiErrorMessage } from "@/lib/errors";
 import {
   CATEGORY_LABEL,
   SUGGESTED_EUR_PER_KG,
@@ -135,7 +136,9 @@ export function NewLotWizard() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         const fields: Record<string, string[]> = body.fields ?? {};
-        const serverErrors: Errors = { form: body.message ?? "Publication impossible." };
+        const serverErrors: Errors = {
+          form: apiErrorMessage(res, body, "Publication impossible."),
+        };
         for (const [k, v] of Object.entries(fields)) serverErrors[k] = v[0];
         setErrors(serverErrors);
         if (fields.title || fields.category) setStep(1);

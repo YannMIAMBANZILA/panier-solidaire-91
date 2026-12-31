@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { apiErrorMessage, NETWORK_ERROR } from "@/lib/errors";
 
 /** Bouton « Réserver ce lot » (US-ASSO-02) : 409 si une autre structure a été plus rapide. */
 export function ClaimButton({ lotId, title }: { lotId: string; title: string }) {
@@ -18,13 +19,13 @@ export function ClaimButton({ lotId, title }: { lotId: string; title: string }) 
       const res = await fetch(`/api/v1/lots/${lotId}/claim`, { method: "POST" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.message ?? "Réservation impossible. Réessayez.");
+        setError(apiErrorMessage(res, body, "Réservation impossible. Réessayez."));
         setPending(false);
         return;
       }
       router.push(`/association/reservations/${body.reservation.id}?nouvelle=1`);
     } catch {
-      setError("Serveur injoignable. Vérifiez votre connexion et réessayez.");
+      setError(NETWORK_ERROR);
       setPending(false);
     }
   }

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { apiErrorMessage, NETWORK_ERROR } from "@/lib/errors";
 
 type Errors = { email?: string; password?: string; form?: string };
 
@@ -42,13 +43,13 @@ export function LoginForm({ next, notice }: { next: string | null; notice?: stri
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrors({ form: body.message ?? "Connexion impossible. Réessayez." });
+        setErrors({ form: apiErrorMessage(res, body, "Connexion impossible. Réessayez.") });
         return;
       }
       router.replace(safeNext(next) ?? body.home);
       router.refresh();
     } catch {
-      setErrors({ form: "Serveur injoignable. Vérifiez votre connexion et réessayez." });
+      setErrors({ form: NETWORK_ERROR });
     } finally {
       setPending(false);
     }

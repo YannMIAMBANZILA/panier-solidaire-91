@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { apiErrorMessage } from "@/lib/errors";
 import {
   CATEGORY_LABEL,
   euro,
@@ -43,7 +44,7 @@ export function MyLotCard({ lot }: { lot: Lot }) {
     setPending(false);
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      setError(body.message ?? "Annulation impossible.");
+      setError(apiErrorMessage(res, body, "Annulation impossible."));
       setConfirming(false);
       return;
     }

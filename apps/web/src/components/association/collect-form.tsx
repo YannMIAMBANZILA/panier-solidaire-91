@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { CATEGORY_LABEL, euro, type Reservation } from "@/lib/lots";
+import { apiErrorMessage, NETWORK_ERROR } from "@/lib/errors";
 
 type Errors = { code?: string; weightKg?: string; marketValueEur?: string; form?: string };
 
@@ -49,7 +50,10 @@ export function CollectForm({ reservation }: { reservation: Reservation }) {
           code: res.status === 422 ? body.message : fields.code?.[0],
           weightKg: fields.weightKg?.[0],
           marketValueEur: fields.marketValueEur?.[0],
-          form: res.status === 422 || res.status === 400 ? undefined : body.message,
+          form:
+            res.status === 422 || res.status === 400
+              ? undefined
+              : apiErrorMessage(res, body, "Confirmation impossible. Réessayez."),
         });
         setPending(false);
         return;
@@ -57,7 +61,7 @@ export function CollectForm({ reservation }: { reservation: Reservation }) {
       router.push(`/association/reservations/${reservation.id}?collecte=1`);
       router.refresh();
     } catch {
-      setErrors({ form: "Serveur injoignable. Vérifiez votre connexion et réessayez." });
+      setErrors({ form: NETWORK_ERROR });
       setPending(false);
     }
   }
