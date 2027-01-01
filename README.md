@@ -399,6 +399,7 @@ Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format 
 | POST    | `/auth/password/forgot`                   | public                 | Envoie un lien de réinitialisation (réponse neutre)        |
 | GET     | `/auth/password/reset/:token`             | public                 | Le lien est-il encore valable ?                            |
 | POST    | `/auth/password/reset`                    | public                 | Nouveau mot de passe, lien à usage unique (30 min)         |
+| GET     | `/lookup/company?siret=…` ou `?rna=…`     | public                 | Nom et adresse depuis l'annuaire des entreprises (limité)  |
 | POST    | `/lots`                                   | COMMERCE               | Déclarer un lot                                            |
 | GET     | `/lots/mine`                              | COMMERCE               | Mes lots, avec le code de retrait des lots réservés        |
 | POST    | `/lots/:id/cancel`                        | COMMERCE               | Annuler un lot disponible                                  |
@@ -549,6 +550,7 @@ Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « A
 - Aucun secret versionné : seul `.env.example` est suivi par Git.
 - En-têtes de sécurité HTTP (Helmet), CORS restreint à l'origine du front, taille des requêtes limitée.
 - Mots de passe hachés avec bcrypt (12 tours), validation des entrées avec Zod.
+- Inscription : le SIRET (ou le RNA) pré-remplit nom et adresse grâce à l'[API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr/docs/) de l'État (gratuite, sans clé). L'appel part du serveur, seules des données publiques sur la structure sont échangées ; si l'annuaire ne répond pas, la saisie manuelle prend le relais.
 - Mot de passe oublié : jeton aléatoire de 256 bits, seul son hachage SHA-256 est stocké, usage unique, 30 minutes, réponse identique que le compte existe ou non, débit limité.
 - Données minimales sur les personnes (nom, prénom, e-mail professionnel), aucune donnée sur les bénéficiaires finaux.
 - Polices et ressources auto-hébergées : aucun transfert vers des tiers au chargement des pages.
