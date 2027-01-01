@@ -38,3 +38,7 @@ Ticket : PS91-26. Référentiel : RGAA 4.1.2 (en vigueur ; le RGAA 5 aligné sur
 20 critères contrôlés sur 18 écrans. 6 non-conformités relevées : 5 par l'audit outillé et 1 par le test manuel au clavier de Yann. Toutes sont corrigées et tracées dans trois fiches Bogue (PS91-44, PS91-45, PS91-46). Résultat final : 0 défaut axe-core sur les 18 écrans, aucun défilement horizontal de page à 320 px, focus visible partout au clavier, lien d'évitement présent. Reste à faire : un passage avec NVDA (poste) et TalkBack (mobile) sur le parcours principal de chaque profil.
 
 Les scripts d'audit (Playwright + axe-core) ont été lancés en local sur le build de production (`next build && next start`) avec les données du seed.
+
+## Ajustement issu du test utilisateur (01/01/2027)
+
+Pendant le test au clavier, Yann a relevé deux retours possibles dans l'assistant « Nouveau lot » : la flèche en haut, qui quittait l'assistant, et un bouton « Précédent » en bas, qui revenait d'une étape. Cela posait deux problèmes. Un utilisateur qui pense « revenir un peu en arrière » avec la flèche perdait toute sa saisie. Et « Précédent », placé après tous les champs, demandait de nombreuses tabulations. Décision : un seul retour. La flèche revient à l'étape précédente en gardant la saisie, et ne ramène à l'accueil qu'à l'étape 1. Son nom accessible l'annonce : « Revenir à l'étape 1 », ou « Quitter et revenir à l'accueil ». Le bouton « Précédent » est supprimé.
