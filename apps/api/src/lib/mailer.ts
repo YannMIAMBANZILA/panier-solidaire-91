@@ -1,5 +1,9 @@
 import { createTransport, type Transporter } from "nodemailer";
+import { fileURLToPath } from "node:url";
 import { env } from "./env.js";
+import { LOGO_CID } from "./mail-templates.js";
+
+const LOGO = fileURLToPath(new URL("../../assets/logo-email.png", import.meta.url));
 
 /**
  * Envoi d'e-mails transactionnels par SMTP (Nodemailer).
@@ -44,7 +48,10 @@ export async function sendMail(mail: Mail): Promise<void> {
     return;
   }
   try {
-    await transport.sendMail({ from: env.MAIL_FROM, ...mail });
+    const attachments = mail.html?.includes(`cid:${LOGO_CID}`)
+      ? [{ filename: "logo.png", path: LOGO, cid: LOGO_CID }]
+      : undefined;
+    await transport.sendMail({ from: env.MAIL_FROM, ...mail, attachments });
   } catch (error) {
     console.error(`[mail] Envoi SMTP impossible (${env.SMTP_HOST}:${env.SMTP_PORT})`, error);
     if (env.NODE_ENV !== "production") logMail(mail);
