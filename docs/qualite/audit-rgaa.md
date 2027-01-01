@@ -35,6 +35,6 @@ Ticket : PS91-26. Référentiel : RGAA 4.1.2 (en vigueur ; le RGAA 5 aligné sur
 
 ## Synthèse (pour la partie 6.3 du dossier)
 
-19 critères contrôlés sur 18 écrans. 5 non-conformités relevées, toutes corrigées et tracées dans deux fiches Bogue (PS91-44, PS91-45). Résultat final : 0 défaut axe-core sur les 18 écrans, aucun défilement horizontal de page à 320 px, focus visible partout au clavier, lien d'évitement présent. Reste à faire : un passage avec NVDA (poste) et TalkBack (mobile) sur le parcours principal de chaque profil.
+20 critères contrôlés sur 18 écrans. 6 non-conformités relevées : 5 par l'audit outillé et 1 par le test manuel au clavier de Yann. Toutes sont corrigées et tracées dans trois fiches Bogue (PS91-44, PS91-45, PS91-46). Résultat final : 0 défaut axe-core sur les 18 écrans, aucun défilement horizontal de page à 320 px, focus visible partout au clavier, lien d'évitement présent. Reste à faire : un passage avec NVDA (poste) et TalkBack (mobile) sur le parcours principal de chaque profil.
 
 Les scripts d'audit (Playwright + axe-core) ont été lancés en local sur le build de production (`next build && next start`) avec les données du seed.
