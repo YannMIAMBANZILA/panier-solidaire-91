@@ -104,10 +104,10 @@ export function passwordResetMail({
     preheader: `Lien valable ${minutes} minutes pour choisir un nouveau mot de passe.`,
     body: `<h1 style="margin:0 0 16px;font-family:${HEADING};font-weight:800;font-size:22px;line-height:28px;">Réinitialiser votre mot de passe</h1>
 <p style="margin:0 0 12px;">Bonjour ${escapeHtml(firstName)},</p>
-<p style="margin:0;">Vous avez demandé à réinitialiser le mot de passe de votre compte. Ce lien est valable <strong>${minutes}&nbsp;minutes</strong> et ne fonctionne qu'une fois.</p>
+<p style="margin:0;">Vous avez demandé à réinitialiser le mot de passe de votre&nbsp;compte.<br>Ce lien est valable <strong>${minutes}&nbsp;minutes</strong> et ne fonctionne qu'une&nbsp;fois.</p>
 ${button(link, "Choisir un nouveau mot de passe")}
 <p style="margin:0 0 12px;font-size:14px;line-height:20px;color:${COLORS.muted};">Le bouton ne s'ouvre pas ? Copiez cette adresse dans votre navigateur :<br><a href="${escapeHtml(link)}" style="color:${COLORS.primary};word-break:break-all;">${escapeHtml(link)}</a></p>
-<p style="margin:0;font-size:14px;line-height:20px;color:${COLORS.muted};">Vous n'êtes pas à l'origine de cette demande ? Ignorez ce message : votre mot de passe actuel reste valable.</p>`,
+<p style="margin:0;font-size:14px;line-height:20px;color:${COLORS.muted};">Vous n'êtes pas à l'origine de cette demande&nbsp;?<br>Ignorez ce message&nbsp;: votre&nbsp;mot&nbsp;de&nbsp;passe actuel reste&nbsp;valable.</p>`,
   });
   return { subject, text, html };
 }
