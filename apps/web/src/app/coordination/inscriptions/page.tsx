@@ -47,7 +47,7 @@ export default async function InscriptionsPage({
         </h2>
         {registrations.length > 0 ? (
           <div className={TABLE.wrap}>
-            <table className={`${TABLE.table} min-w-[900px]`}>
+            <table className={`${TABLE.table} min-w-[760px]`}>
               <caption className="sr-only">Demandes d&apos;inscription à instruire</caption>
               <thead>
                 <tr>
@@ -84,7 +84,7 @@ export default async function InscriptionsPage({
                           : "—"}
                       </td>
                       <td className={TABLE.td}>{receivedOn(r.createdAt)}</td>
-                      <td className={`${TABLE.td} w-80`}>
+                      <td className={`${TABLE.td} whitespace-nowrap`}>
                         <RegistrationActions id={r.id} structure={org?.name ?? "cette structure"} />
                       </td>
                     </tr>

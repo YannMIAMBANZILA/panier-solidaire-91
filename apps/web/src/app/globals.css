@@ -5,6 +5,13 @@
  * Valeurs reprises de docs/design/tokens.json (format Tokens Studio).
  * Cible : WCAG 2.2 AA / RGAA 4.1.2. Statuts = icône + libellé, jamais la couleur seule.
  */
+/*
+ * Tailwind 4 n'applique hover: que si l'appareil déclare « (hover: hover) ». Un PC à écran
+ * tactile déclare souvent « none » : le menu coordination ne se déployait pas à la souris.
+ * On revient au comportement classique : :hover dès que le pointeur survole.
+ */
+@custom-variant hover (&:hover);
+
 @theme {
   --color-primary: #0f5f5c;
   --color-primary-hover: #0a4745;
