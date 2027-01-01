@@ -502,6 +502,15 @@ L'API envoie ses e-mails (mot de passe oublié, décision d'inscription) en SMTP
 - **Sans `SMTP_HOST`** : les e-mails s'affichent dans la console de l'API.
 - **Production** : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec le SMTP d'un service d'envoi (Brevo, Mailjet…), sans changer le code. Voir `.env.example`.
 
+### Recette en ligne (VPS)
+
+Configuration de production dans [`deploy/`](deploy) : `docker-compose.prod.yml` (Caddy en HTTPS automatique devant le site, API et base non exposées), `Caddyfile`, `.env.example` et `backup.sh` (sauvegarde quotidienne de la base). Procédure complète, DNS, e-mails Brevo et sauvegardes : [`docs/deploiement.md`](docs/deploiement.md).
+
+```bash
+cp deploy/.env.example deploy/.env   # DOMAIN, mots de passe, SMTP
+docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+```
+
 ## Tests et qualité
 
 ```bash

@@ -1,0 +1,78 @@
+# Recette / production sur un VPS : Caddy (HTTPS automatique) devant le site Next.js.
+# Seul Caddy est exposé (ports 80 et 443) ; la base et l'API restent sur le réseau interne.
+# Lancement, depuis la racine du dépôt :
+#   docker compose -f deploy/docker-compose.prod.yml --env-file deploy/.env up -d --build
+name: panier-solidaire-91
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-panier}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-panier_solidaire}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-panier} -d ${POSTGRES_DB:-panier_solidaire}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-panier}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-panier_solidaire}?schema=public
+      API_PORT: 4000
+      CORS_ORIGIN: https://${DOMAIN:?DOMAIN manquant dans deploy/.env}
+      APP_URL: https://${DOMAIN}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans deploy/.env}
+      SESSION_HOURS: ${SESSION_HOURS:-8}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Le Panier Solidaire 91 <ne-pas-repondre@panier-solidaire-91.fr>}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        API_INTERNAL_URL: http://api:4000
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
