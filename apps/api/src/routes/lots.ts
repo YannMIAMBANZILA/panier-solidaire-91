@@ -127,10 +127,16 @@ lotsRouter.post("/", requireRole("COMMERCE"), async (req, res) => {
  * GET /api/v1/lots/mine?scope=today|all : lots du commerce connecté (US-COM-02).
  * « today » = lots encore actifs (disponibles ou réservés) et ceux dont le créneau est aujourd'hui.
  */
+const mineQuerySchema = z.object({ scope: z.enum(["today", "all"]).default("today") });
+
 lotsRouter.get("/mine", requireRole("COMMERCE"), async (req, res) => {
   const donorId = donorIdOf(req.user!.organizationId);
+  const query = mineQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    throw new HttpError(400, "VALIDATION_ERROR", "Paramètre scope invalide (today ou all)");
+  }
+  const { scope } = query.data;
   await expireOverdueLots();
-  const scope = req.query.scope === "all" ? "all" : "today";
   const startOfDay = startOfTodayInParis();
   const where: Prisma.FoodLotWhereInput =
     scope === "all"

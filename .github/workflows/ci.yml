@@ -45,8 +45,8 @@ jobs:
         run: npm run typecheck
       - name: Migrations et jeu de démo
         run: npm run db:deploy && npm run db:seed
-      - name: Tests
-        run: npm test
+      - name: Tests et couverture (seuil 70 %)
+        run: npm run test:coverage -w apps/api
       - name: Build
         run: npm run build
       - name: Audit des dépendances
