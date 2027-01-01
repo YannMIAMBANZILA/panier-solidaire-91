@@ -16,6 +16,7 @@
   --color-text: #14302f;
   --color-muted: #4a5e5d;
   --color-border: #748a89;
+  --color-line: #e1ebe9; /* en-têtes de tableau, séparateurs */
   --color-focus: #0b57d0;
   --color-error: #b3261e;
 

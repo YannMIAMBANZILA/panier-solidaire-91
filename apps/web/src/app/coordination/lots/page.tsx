@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { KpiCard, ScreenTitle, TABLE } from "@/components/coordination/screen-title";
+import { CategoryBadge } from "@/components/ui/category-badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { apiGet } from "@/lib/api";
-import { CATEGORY_LABEL, formatDay, formatHour } from "@/lib/lots";
+import { formatDay, formatHour } from "@/lib/lots";
 import type { LotStats, NetworkLot } from "@/lib/network-lots";
-import { STATUS_OPTIONS, formatDate } from "@/lib/network-lots";
+import { STATUS_OPTIONS } from "@/lib/network-lots";
 
 export const metadata: Metadata = { title: "Suivi des lots" };
 
@@ -47,45 +48,45 @@ export default async function CoordinationLotsPage({
   ]);
   const filtered = query.size > 0;
 
-  const kpis = [
-    { label: "Publiés cette semaine", value: stats.publishedLast7Days },
-    { label: "Collectés cette semaine", value: stats.collectedLast7Days },
-    { label: "Non réservés, retrait dans moins de 2 h", value: stats.atRisk, alert: true },
-    { label: "Expirés cette semaine", value: stats.expiredLast7Days },
-  ];
+  const slot = (l: NetworkLot) =>
+    `${formatDay(l.pickupStart)}, ${formatHour(l.pickupStart)}–${formatHour(l.pickupEnd)}`;
 
   return (
-    <>
-      <PageHeader title="Suivi des lots" backHref="/coordination" />
-      <main id="contenu" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6">
-        <section aria-labelledby="indicateurs">
-          <h2 id="indicateurs" className="sr-only">
-            Indicateurs des 7 derniers jours
-          </h2>
-          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {kpis.map((k) => (
-              <li
-                key={k.label}
-                className={`flex flex-col gap-1 rounded-card p-4 ${
-                  k.alert && k.value > 0 ? "bg-status-expire-bg text-status-expire" : "bg-white"
-                }`}
-              >
-                <span className="flex items-center gap-2 text-title-28 font-bold">
-                  {k.alert && k.value > 0 ? (
-                    <TriangleAlert aria-hidden="true" className="size-6 shrink-0" />
-                  ) : null}
-                  {k.value}
-                </span>
-                <span className="text-caption">{k.label}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+    <main id="contenu" className="flex flex-col gap-8 px-6 py-10 lg:px-12">
+      <ScreenTitle title="Suivi des lots" />
+
+      <section aria-labelledby="indicateurs">
+        <h2 id="indicateurs" className="sr-only">
+          Indicateurs des 7 derniers jours
+        </h2>
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <KpiCard label="Publiés cette semaine">{stats.publishedLast7Days}</KpiCard>
+          <KpiCard label="Collectés">{stats.collectedLast7Days}</KpiCard>
+          <KpiCard label="Non réservés à moins de 2 h">
+            {stats.atRisk > 0 ? (
+              <span className="flex items-center gap-2 text-coral-text">
+                <TriangleAlert aria-hidden="true" className="size-9 fill-coral text-white" />
+                {stats.atRisk}
+              </span>
+            ) : (
+              0
+            )}
+          </KpiCard>
+          <KpiCard label="Expirés">{stats.expiredLast7Days}</KpiCard>
+        </div>
+      </section>
+
+      <section aria-labelledby="liste" className="flex flex-col gap-4">
+        <h2 id="liste" className="text-title-22">
+          {filtered
+            ? `${lots.length} lot${lots.length > 1 ? "s" : ""} correspondant aux filtres`
+            : "Lots en cours, triés par urgence"}
+        </h2>
 
         <form
           method="get"
           aria-label="Filtrer les lots"
-          className="grid gap-4 rounded-card bg-white p-6 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto] xl:items-end"
         >
           <div className="flex flex-col gap-2">
             <label htmlFor="status" className="font-bold">
@@ -115,7 +116,7 @@ export default async function CoordinationLotsPage({
           </div>
           {[
             { id: "from", label: "Retrait du", value: from },
-            { id: "to", label: "au (inclus)", value: to },
+            { id: "to", label: "Au", value: to },
           ].map((f) => (
             <div key={f.id} className="flex flex-col gap-2">
               <label htmlFor={f.id} className="font-bold">
@@ -135,97 +136,74 @@ export default async function CoordinationLotsPage({
             ) : null}
           </div>
           {periodError ? (
-            <p role="alert" className="font-bold text-error sm:col-span-2 lg:col-span-5">
+            <p role="alert" className="font-bold text-error sm:col-span-2 xl:col-span-5">
               {periodError}
             </p>
           ) : null}
         </form>
 
-        <section aria-labelledby="liste" className="flex flex-col gap-3 rounded-card bg-white p-6">
-          <h2 id="liste" className="text-title-22">
-            {lots.length} lot{lots.length > 1 ? "s" : ""}
-            {filtered ? " correspondant aux filtres" : ""}
-          </h2>
-          <p className="text-caption text-muted">
-            Les lots à risque sont en tête, puis les lots actifs par fin de créneau.
+        {lots.length === 0 ? (
+          <p className="rounded-card bg-white p-6 text-muted">
+            Aucun lot ne correspond à ces filtres.
           </p>
-          {lots.length === 0 ? (
-            <p className="text-muted">Aucun lot ne correspond à ces filtres.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left">
-                <caption className="sr-only">Lots du réseau triés par urgence</caption>
-                <thead className="text-caption text-muted">
-                  <tr>
-                    <th scope="col" className="py-2 pr-4">
-                      Commerce
+        ) : (
+          <div className={TABLE.wrap}>
+            <table className={`${TABLE.table} min-w-[820px]`}>
+              <caption className="sr-only">
+                Lots du réseau : les lots non réservés dont le retrait finit dans moins de 2 heures
+                sont en tête, puis les lots actifs par fin de créneau
+              </caption>
+              <thead>
+                <tr>
+                  {["Commerce", "Lot", "Type", "Retrait", "Association", "Statut"].map((h) => (
+                    <th key={h} scope="col" className={TABLE.th}>
+                      {h}
                     </th>
-                    <th scope="col" className="py-2 pr-4">
-                      Lot · kg
-                    </th>
-                    <th scope="col" className="py-2 pr-4">
-                      Type
-                    </th>
-                    <th scope="col" className="py-2 pr-4">
-                      Retrait
-                    </th>
-                    <th scope="col" className="py-2 pr-4">
-                      Association
-                    </th>
-                    <th scope="col" className="py-2 pr-4">
-                      Péremption
-                    </th>
-                    <th scope="col" className="py-2">
-                      Statut
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lots.map((l) => (
-                    <tr key={l.id} className="border-t border-border align-top">
-                      <td className="py-3 pr-4">
-                        {l.donor.name}
-                        <span className="block text-caption text-muted">{l.donor.city}</span>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <Link href={`/coordination/lots/${l.id}`} className="font-bold underline">
-                          {l.title}
-                        </Link>
-                        <span className="block text-caption text-muted">
-                          {l.weightKg.toLocaleString("fr-FR")} kg
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4">{CATEGORY_LABEL[l.category]}</td>
-                      <td className="py-3 pr-4">
-                        {formatDay(l.pickupStart)}, {formatHour(l.pickupStart)} à{" "}
-                        {formatHour(l.pickupEnd)}
-                        {l.atRisk ? (
-                          <span className="mt-1 flex items-center gap-1 text-caption font-bold text-status-expire">
-                            <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-                            Non réservé, moins de 2 h
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="py-3 pr-4">
-                        {l.association?.name ?? <span className="text-muted">—</span>}
-                      </td>
-                      <td className="py-3 pr-4">{formatDate(l.expirationDate)}</td>
-                      <td className="py-3">
-                        <StatusBadge status={l.status} />
-                      </td>
-                    </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {truncated ? (
-            <p className="text-caption text-muted">
-              Seuls les 500 premiers lots sont affichés : affinez les filtres.
-            </p>
-          ) : null}
-        </section>
-      </main>
-    </>
+                </tr>
+              </thead>
+              <tbody>
+                {lots.map((l) => (
+                  <tr key={l.id}>
+                    <td className={TABLE.td}>{l.donor.name}</td>
+                    <td className={TABLE.td}>
+                      <Link
+                        href={`/coordination/lots/${l.id}`}
+                        className="underline-offset-4 hover:underline"
+                      >
+                        {l.title} · {l.weightKg.toLocaleString("fr-FR")} kg
+                      </Link>
+                    </td>
+                    <td className={TABLE.td}>
+                      <CategoryBadge category={l.category} />
+                    </td>
+                    <td className={`${TABLE.td} whitespace-nowrap`}>
+                      {l.atRisk ? (
+                        <span className="flex items-center gap-1.5 font-bold text-coral-text">
+                          <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
+                          avant {formatHour(l.pickupEnd)}
+                          <span className="sr-only">, non réservé</span>
+                        </span>
+                      ) : (
+                        slot(l)
+                      )}
+                    </td>
+                    <td className={TABLE.td}>{l.association?.name ?? "—"}</td>
+                    <td className={TABLE.td}>
+                      <StatusBadge status={l.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {truncated ? (
+          <p className="text-caption text-muted">
+            Seuls les 500 premiers lots sont affichés : affinez les filtres.
+          </p>
+        ) : null}
+      </section>
+    </main>
   );
 }

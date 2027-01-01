@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TriangleAlert } from "lucide-react";
+import { Circle, Phone, TriangleAlert } from "lucide-react";
+import { KpiCard, ScreenTitle } from "@/components/coordination/screen-title";
 import { CategoryBadge } from "@/components/ui/category-badge";
-import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { apiGetOptional } from "@/lib/api";
 import { pdfHref } from "@/lib/certificates";
@@ -12,6 +12,11 @@ import type { NetworkLotDetail } from "@/lib/network-lots";
 import { formatDate, formatDateTime } from "@/lib/network-lots";
 
 export const metadata: Metadata = { title: "Fiche du lot" };
+
+const CONSTRAINT = { DRY: "aucune", FRESH: "froid", FROZEN: "froid négatif" } as const;
+const card = "flex flex-col gap-4 rounded-card bg-white p-6";
+const action =
+  "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-primary px-6 font-bold text-primary hover:bg-bg";
 
 /** E-COORD-05 · Fiche d'un lot et historique de ses statuts (US-COORD-04). */
 export default async function CoordinationLotPage({
@@ -22,36 +27,103 @@ export default async function CoordinationLotPage({
   if (!data) notFound();
   const { lot } = data;
   const v = lot.voucher;
+  const waiting = !v && lot.status === "AVAILABLE";
 
   return (
-    <>
-      <PageHeader title="Fiche du lot" backHref="/coordination/lots" />
-      <main id="contenu" className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6">
-        <section className="flex flex-col gap-4 rounded-card bg-white p-6">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-title-22">{lot.title}</h2>
-            <StatusBadge status={lot.status} />
-            <CategoryBadge category={lot.category} />
-          </div>
+    <main id="contenu" className="flex flex-col gap-8 px-6 py-10 lg:px-12">
+      <ScreenTitle title={`${lot.title} · ${lot.donor.name}`} backHref="/coordination/lots" />
+
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <KpiCard label="Statut">
+          <StatusBadge status={lot.status} className="font-sans text-[16px] leading-6" />
+        </KpiCard>
+        <KpiCard label="Retrait">
           {lot.atRisk ? (
-            <p className="flex items-center gap-2 rounded-card bg-status-expire-bg p-3 font-bold text-status-expire">
-              <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
-              Non réservé et le créneau se termine dans moins de 2 heures.
-            </p>
+            <span className="flex items-center gap-2 text-coral-text">
+              <TriangleAlert aria-hidden="true" className="size-9 shrink-0 fill-coral text-white" />
+              avant {formatHour(lot.pickupEnd)}
+              <span className="sr-only">, non réservé</span>
+            </span>
+          ) : (
+            <span className="text-title-22">
+              {formatDay(lot.pickupStart)}, {formatHour(lot.pickupStart)}–
+              {formatHour(lot.pickupEnd)}
+            </span>
+          )}
+        </KpiCard>
+        <KpiCard label="Quantité">
+          {v?.collectedWeightKg != null ? "" : "≈ "}
+          {(v?.collectedWeightKg ?? lot.weightKg).toLocaleString("fr-FR")} kg
+        </KpiCard>
+        <KpiCard label="Contrainte">
+          <span className="flex items-center gap-2">
+            <CategoryBadge category={lot.category} />
+            <span className="text-title-22">{CONSTRAINT[lot.category]}</span>
+          </span>
+        </KpiCard>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section aria-labelledby="historique" className={card}>
+          <h2 id="historique" className="text-title-22">
+            Historique
+          </h2>
+          <ol className="flex flex-col gap-4">
+            {lot.history.map((e) => (
+              <li key={`${e.at}-${e.label}`} className="flex gap-3">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 size-6 shrink-0 rounded-full bg-primary"
+                />
+                <span>
+                  <span className="font-bold">{e.label}</span>
+                  <time dateTime={e.at} className="block text-caption text-muted">
+                    {formatDateTime(e.at)}
+                  </time>
+                </span>
+              </li>
+            ))}
+            {waiting ? (
+              <li className="flex gap-3 text-muted">
+                <Circle aria-hidden="true" className="size-6 shrink-0" strokeWidth={2.5} />
+                Aucune réservation pour l&apos;instant
+              </li>
+            ) : null}
+          </ol>
+        </section>
+
+        <section aria-labelledby="actions" className={card}>
+          <h2 id="actions" className="text-title-22">
+            Actions
+          </h2>
+          {lot.donor.phone ? (
+            <a href={`tel:${lot.donor.phone.replace(/\s/g, "")}`} className={action}>
+              <Phone aria-hidden="true" className="size-5" />
+              Contacter le commerce
+            </a>
           ) : null}
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {v?.association.phone ? (
+            <a href={`tel:${v.association.phone.replace(/\s/g, "")}`} className={action}>
+              <Phone aria-hidden="true" className="size-5" />
+              Contacter l&apos;association
+            </a>
+          ) : null}
+          {v?.certificate ? (
+            <Link href={pdfHref(v.certificate.id)} className={action}>
+              Attestation {v.certificate.number} (PDF)
+            </Link>
+          ) : null}
+          <dl className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
             <div>
-              <dt className="text-caption text-muted">Poids et valeur déclarés</dt>
+              <dt className="text-caption text-muted">Commerce</dt>
               <dd>
-                {lot.weightKg.toLocaleString("fr-FR")} kg · {euro(lot.marketValueEur)}
+                {lot.donor.address}, {lot.donor.postalCode} {lot.donor.city}
+                {lot.donor.phone ? ` · ${lot.donor.phone}` : ""}
               </dd>
             </div>
             <div>
-              <dt className="text-caption text-muted">Retrait</dt>
-              <dd>
-                {formatDay(lot.pickupStart)}, {formatHour(lot.pickupStart)} à{" "}
-                {formatHour(lot.pickupEnd)}
-              </dd>
+              <dt className="text-caption text-muted">Association</dt>
+              <dd>{v ? `${v.association.name} (${v.association.city}) · bon ${v.code}` : "—"}</dd>
             </div>
             <div>
               <dt className="text-caption text-muted">Péremption</dt>
@@ -59,73 +131,14 @@ export default async function CoordinationLotPage({
                 {lot.expirationType} {formatDate(lot.expirationDate)}
               </dd>
             </div>
-            {v?.collectedWeightKg != null ? (
-              <div>
-                <dt className="text-caption text-muted">Poids et valeur réels</dt>
-                <dd>
-                  {v.collectedWeightKg.toLocaleString("fr-FR")} kg
-                  {v.collectedValueEur != null ? ` · ${euro(v.collectedValueEur)}` : ""}
-                </dd>
-              </div>
-            ) : null}
             <div>
-              <dt className="text-caption text-muted">Commerce</dt>
-              <dd>
-                {lot.donor.name}
-                <span className="block text-caption text-muted">
-                  {lot.donor.address}, {lot.donor.postalCode} {lot.donor.city}
-                  {lot.donor.phone ? ` · ${lot.donor.phone}` : ""}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted">Association</dt>
-              <dd>
-                {v ? (
-                  <>
-                    {v.association.name}
-                    <span className="block text-caption text-muted">
-                      {v.association.city}
-                      {v.association.phone ? ` · ${v.association.phone}` : ""} · bon {v.code}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-muted">Aucune réservation</span>
-                )}
-              </dd>
+              <dt className="text-caption text-muted">Valeur</dt>
+              <dd>{euro(v?.collectedValueEur ?? lot.marketValueEur)}</dd>
             </div>
           </dl>
           {lot.notes ? <p className="text-muted">« {lot.notes} »</p> : null}
-          {v?.certificate ? (
-            <Link href={pdfHref(v.certificate.id)} className="self-start font-bold underline">
-              Attestation {v.certificate.number} (PDF)
-            </Link>
-          ) : null}
         </section>
-
-        <section
-          aria-labelledby="historique"
-          className="flex flex-col gap-4 rounded-card bg-white p-6"
-        >
-          <h2 id="historique" className="text-title-22">
-            Historique
-          </h2>
-          <ol className="flex flex-col gap-4 border-l-2 border-border pl-6">
-            {lot.history.map((e) => (
-              <li key={`${e.at}-${e.label}`} className="relative">
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[33px] top-1.5 size-4 rounded-full border-2 border-white bg-primary"
-                />
-                <time dateTime={e.at} className="block text-caption text-muted">
-                  {formatDateTime(e.at)}
-                </time>
-                {e.label}
-              </li>
-            ))}
-          </ol>
-        </section>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }
