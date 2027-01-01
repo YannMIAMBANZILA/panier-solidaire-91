@@ -71,10 +71,15 @@ export function RegistrationActions({ id, structure }: { id: string; structure: 
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={pending} onClick={() => decide("approve")}>
+          <Button className="min-w-28" disabled={pending} onClick={() => decide("approve")}>
             Valider<span className="sr-only"> {structure}</span>
           </Button>
-          <Button variant="secondary" disabled={pending} onClick={() => setRefusing(true)}>
+          <Button
+            variant="secondary"
+            className="min-w-28"
+            disabled={pending}
+            onClick={() => setRefusing(true)}
+          >
             Refuser<span className="sr-only"> {structure}</span>
           </Button>
         </div>

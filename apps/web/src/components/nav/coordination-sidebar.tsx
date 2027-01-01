@@ -44,7 +44,10 @@ export function CoordinationSidebar({
       aria-label="Navigation principale"
       className="group sticky top-0 flex h-screen w-[88px] shrink-0 flex-col gap-2 overflow-hidden bg-primary px-4 py-6 transition-[width] duration-200 hover:w-60 focus-within:w-60 motion-reduce:transition-none"
     >
-      <Link href="/coordination/lots" className="mb-6 flex items-center gap-3 px-1 text-white">
+      <Link
+        href="/coordination/lots"
+        className="mb-6 flex h-12 shrink-0 items-center gap-3 px-1 text-white"
+      >
         <Image
           src="/brand/logo5-blanc-sur-vert.svg"
           alt=""
@@ -52,7 +55,7 @@ export function CoordinationSidebar({
           height={48}
           className="shrink-0"
         />
-        <span className={cn(label, "font-heading text-[20px] leading-6")}>
+        <span className={cn(label, "font-heading text-[20px] leading-6 whitespace-nowrap")}>
           Le Panier
           <br />
           Solidaire 91
@@ -105,7 +108,7 @@ export function CoordinationSidebar({
         }}
         className={cn(
           row,
-          "mt-auto border-2 border-white/60 group-hover:mt-0 group-focus-within:mt-0 hover:bg-white/10",
+          "mt-auto border-2 px-3 border-white/60 group-hover:mt-0 group-focus-within:mt-0 hover:bg-white/10",
         )}
       >
         <LogOut aria-hidden="true" className="size-6 shrink-0" />
