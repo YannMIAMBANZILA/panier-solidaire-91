@@ -162,7 +162,7 @@ export function NewLotWizard() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 py-6">
+    <div className="flex flex-1 flex-col gap-6 px-4 pt-6">
       <div>
         <p className="text-caption text-muted" id="etape">
           Étape {step} sur 3
@@ -389,7 +389,7 @@ export function NewLotWizard() {
         </>
       ) : null}
 
-      <div className="sticky bottom-0 mt-auto flex gap-3 rounded-t-card bg-white p-4 -mx-4">
+      <div className="sticky bottom-0 mt-auto -mx-4 flex gap-3 rounded-t-card bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {step > 1 ? (
           <Button variant="secondary" onClick={() => setStep((s) => (s - 1) as Step)}>
             Précédent
