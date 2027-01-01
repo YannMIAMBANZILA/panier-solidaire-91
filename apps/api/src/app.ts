@@ -15,6 +15,8 @@ export type AppOptions = {
   /** Essais de connexion autorisés par minute et par IP (5 par défaut). */
   loginLimit?: number;
   registerLimit?: number;
+  /** Demandes « mot de passe oublié » par quart d'heure et par IP (5 par défaut). */
+  resetLimit?: number;
 };
 
 export function createApp(options: AppOptions = {}) {
@@ -31,7 +33,11 @@ export function createApp(options: AppOptions = {}) {
   app.use("/api/v1/health", healthRouter);
   app.use(
     "/api/v1/auth",
-    createAuthRouter({ loginLimit: options.loginLimit, registerLimit: options.registerLimit }),
+    createAuthRouter({
+      loginLimit: options.loginLimit,
+      registerLimit: options.registerLimit,
+      resetLimit: options.resetLimit,
+    }),
   );
   app.use("/api/v1/lots", lotsRouter, associationLotsRouter);
   app.use("/api/v1/reservations", reservationsRouter);

@@ -8,7 +8,17 @@ import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { SESSION_COOKIE, signSession } from "../lib/token.js";
 import { requireAuth } from "../middlewares/auth.js";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  resetTokenSchema,
+} from "../schemas/password-reset.js";
 import { registrationSchema } from "../schemas/registration.js";
+import {
+  checkResetToken,
+  requestPasswordReset,
+  resetPassword,
+} from "../services/password-reset.js";
 import { registerOrganization } from "../services/registration.js";
 
 /** Accueil de chaque profil côté front (E-COM-01, E-ASSO-01, E-COORD-01). */
@@ -43,7 +53,8 @@ function cookieOptions(): CookieOptions {
 export function createAuthRouter({
   loginLimit = 5,
   registerLimit = 5,
-}: { loginLimit?: number; registerLimit?: number } = {}) {
+  resetLimit = 5,
+}: { loginLimit?: number; registerLimit?: number; resetLimit?: number } = {}) {
   const router = Router();
 
   // 5 demandes d'inscription par heure et par adresse IP : freine les inscriptions en masse.
@@ -140,6 +151,76 @@ export function createAuthRouter({
     const { maxAge: _maxAge, ...opts } = cookieOptions();
     void _maxAge;
     res.clearCookie(SESSION_COOKIE, opts);
+    res.status(204).end();
+  });
+
+  // 5 demandes de lien par quart d'heure et par IP : freine l'envoi massif d'e-mails.
+  const resetLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: resetLimit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      error: "TOO_MANY_ATTEMPTS",
+      message: "Trop de demandes. Réessayez dans un quart d'heure.",
+    },
+  });
+
+  /**
+   * POST /api/v1/auth/password/forgot : envoie un lien de réinitialisation (US-AUTH-04).
+   * Réponse 202 identique que le compte existe ou non.
+   */
+  router.post("/password/forgot", resetLimiter, async (req, res) => {
+    const parsed = forgotPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "VALIDATION_ERROR",
+        message: "Certains champs sont à corriger",
+        fields: z.flattenError(parsed.error).fieldErrors,
+      });
+      return;
+    }
+    // sendMail ne lève pas d'erreur en cas de panne SMTP : la réponse reste la même.
+    await requestPasswordReset(parsed.data.email);
+    res.status(202).json({
+      message: "Si un compte existe, un e-mail vient d'être envoyé.",
+    });
+  });
+
+  /** GET /api/v1/auth/password/reset/:token : le lien est-il encore valable ? */
+  router.get("/password/reset/:token", resetLimiter, async (req, res) => {
+    const token = resetTokenSchema.safeParse(req.params.token);
+    if (!token.success) {
+      throw new HttpError(
+        400,
+        "INVALID_RESET_LINK",
+        "Ce lien n'est plus valable : il a déjà servi ou a expiré. Faites une nouvelle demande.",
+      );
+    }
+    await checkResetToken(token.data);
+    res.status(204).end();
+  });
+
+  /** POST /api/v1/auth/password/reset : enregistre le nouveau mot de passe. */
+  router.post("/password/reset", resetLimiter, async (req, res) => {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const fields = z.flattenError(parsed.error).fieldErrors;
+      if (fields.token) {
+        throw new HttpError(
+          400,
+          "INVALID_RESET_LINK",
+          "Ce lien n'est plus valable : il a déjà servi ou a expiré. Faites une nouvelle demande.",
+        );
+      }
+      res.status(400).json({
+        error: "VALIDATION_ERROR",
+        message: "Certains champs sont à corriger",
+        fields,
+      });
+      return;
+    }
+    await resetPassword(parsed.data.token, parsed.data.password);
     res.status(204).end();
   });
 
