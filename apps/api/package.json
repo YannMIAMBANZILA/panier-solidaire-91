@@ -30,6 +30,7 @@
     "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
     "jose": "^6.3.1",
+    "nodemailer": "^11.4.1",
     "pdfkit": "^0.21.0",
     "zod": "^4.1.0"
   },
@@ -39,6 +40,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^22.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^6.0.3",
     "@vitest/coverage-v8": "^5.1.2",

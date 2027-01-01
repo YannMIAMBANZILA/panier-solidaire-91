@@ -1,5 +1,5 @@
 # Lancement complet : docker compose up --build
-# Base seule (développement local) : docker compose up -d db
+# Base et boîte mail de test (développement local) : docker compose up -d db mailpit
 services:
   db:
     image: postgres:17-alpine
@@ -19,6 +19,15 @@ services:
       timeout: 5s
       retries: 10
 
+  # Boîte mail de test : reçoit tous les e-mails de l'API, rien ne part sur Internet.
+  # Interface web : http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   api:
     build:
       context: .
@@ -28,11 +37,16 @@ services:
       API_PORT: 4000
       CORS_ORIGIN: http://localhost:3000
       JWT_SECRET: ${JWT_SECRET:-dev-secret-a-changer-absolument-en-production-32c}
+      APP_URL: http://localhost:3000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
     ports:
       - "4000:4000"
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
   web:
     build:

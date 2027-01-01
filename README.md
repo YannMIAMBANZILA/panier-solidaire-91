@@ -39,7 +39,7 @@
 | Commerce donateur | Déclarer un lot (catégorie, poids, date limite, créneau), suivre ses lots, télécharger ses attestations de don en PDF       | US-COM-01 à 03      |
 | Association       | Consulter les lots disponibles, réserver un lot, obtenir un bon d'enlèvement, confirmer la collecte avec le code de retrait | US-ASSO-01 à 03     |
 | Coordination      | Valider les inscriptions, suivre les flux du département, produire les attestations de dons par commerce et par période     | US-COORD-01, 02, 04 |
-| Tous              | Se connecter, se déconnecter, réinitialiser son mot de passe, demander une inscription                                      | US-AUTH-01 à 03     |
+| Tous              | Se connecter, se déconnecter, demander une inscription, réinitialiser son mot de passe par e-mail                           | US-AUTH-01 à 04     |
 
 Cycle de vie d'un lot : `Disponible → Réservé → Collecté → Attesté`, avec les sorties `Annulé` et `Expiré`.
 
@@ -163,6 +163,7 @@ erDiagram
     TAX_CERTIFICATE ||--|{ COLLECTION_VOUCHER : "atteste"
     USER |o--o{ TAX_CERTIFICATE : "émet (coordination)"
     USER |o--o{ USER : "instruit (coordination)"
+    USER ||--o{ PASSWORD_RESET_TOKEN : "demande"
 
     ORGANIZATION {
         uuid id PK
@@ -225,15 +226,23 @@ erDiagram
         timestamp issued_at
         uuid issued_by_id FK
     }
+    PASSWORD_RESET_TOKEN {
+        uuid id PK
+        uuid user_id FK
+        char token_hash UK "SHA-256, jamais le jeton en clair"
+        timestamp expires_at "30 minutes"
+        timestamp used_at "usage unique"
+    }
 ```
 
-| Table                | Rôle                                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `organization`       | Commerce donateur ou association bénéficiaire. Le SIRET (commerce) et le numéro RNA (association) sont uniques.                          |
-| `user`               | Compte de connexion, rattaché à une organisation (sauf la coordination). Un compte `PENDING` ne peut pas se connecter.                   |
-| `food_lot`           | Lot d'invendus déclaré par un commerce : poids et valeur **déclarés**, date limite, créneau de retrait, statut.                          |
-| `collection_voucher` | Bon d'enlèvement créé à la réservation (un seul par lot) ; porte le code de retrait, puis le poids et la valeur **réels** à la collecte. |
-| `tax_certificate`    | Attestation de dons d'un commerce sur une période : regroupe plusieurs bons, totaux figés à l'émission, numéro unique.                   |
+| Table                  | Rôle                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `organization`         | Commerce donateur ou association bénéficiaire. Le SIRET (commerce) et le numéro RNA (association) sont uniques.                          |
+| `user`                 | Compte de connexion, rattaché à une organisation (sauf la coordination). Un compte `PENDING` ne peut pas se connecter.                   |
+| `food_lot`             | Lot d'invendus déclaré par un commerce : poids et valeur **déclarés**, date limite, créneau de retrait, statut.                          |
+| `collection_voucher`   | Bon d'enlèvement créé à la réservation (un seul par lot) ; porte le code de retrait, puis le poids et la valeur **réels** à la collecte. |
+| `tax_certificate`      | Attestation de dons d'un commerce sur une période : regroupe plusieurs bons, totaux figés à l'émission, numéro unique.                   |
+| `password_reset_token` | Lien « mot de passe oublié » : hachage du jeton, expiration à 30 minutes, usage unique. Seule table supprimée en cascade avec le compte. |
 
 **Règles garanties par la base** : un lot n'a qu'un bon (`lot_id` unique), un bon n'appartient qu'à une attestation (`certificate_id`), les suppressions en cascade sont interdites (`ON DELETE RESTRICT`) pour ne jamais perdre l'historique d'un don, et les montants sont en `DECIMAL` (pas de flottants pour de l'argent).
 
@@ -387,6 +396,9 @@ Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format 
 | POST    | `/auth/register`                          | public                 | Demande d'inscription, compte en attente (limité en débit) |
 | POST    | `/auth/logout`                            | connecté               | Déconnexion                                                |
 | GET     | `/auth/me`                                | connecté               | Profil de l'utilisateur connecté                           |
+| POST    | `/auth/password/forgot`                   | public                 | Envoie un lien de réinitialisation (réponse neutre)        |
+| GET     | `/auth/password/reset/:token`             | public                 | Le lien est-il encore valable ?                            |
+| POST    | `/auth/password/reset`                    | public                 | Nouveau mot de passe, lien à usage unique (30 min)         |
 | POST    | `/lots`                                   | COMMERCE               | Déclarer un lot                                            |
 | GET     | `/lots/mine`                              | COMMERCE               | Mes lots, avec le code de retrait des lots réservés        |
 | POST    | `/lots/:id/cancel`                        | COMMERCE               | Annuler un lot disponible                                  |
@@ -455,6 +467,7 @@ docker compose up --build
 
 - Application web : http://localhost:3000
 - API : http://localhost:4000/api/v1/health
+- Boîte mail de test (Mailpit) : http://localhost:8025, tous les e-mails de l'application y arrivent
 
 Puis, une seule fois, le jeu de démonstration :
 
@@ -465,7 +478,7 @@ docker compose exec api npx prisma db seed
 ### En développement (rechargement à chaud)
 
 ```bash
-docker compose up -d db     # PostgreSQL seul
+docker compose up -d db mailpit   # PostgreSQL et la boîte mail de test
 npm run db:migrate          # applique les migrations
 npm run db:seed             # charge les comptes et lots de démonstration
 npm run dev                 # API sur :4000 et web sur :3000 (en parallèle, journaux [api] et [web])
@@ -479,6 +492,14 @@ npm run dev                 # API sur :4000 et web sur :3000 (en parallèle, jou
 | `npm run db:deploy`  | Applique les migrations existantes (CI, recette)          |
 | `npm run db:seed`    | Recharge le jeu de démonstration                          |
 | `npm run db:reset`   | Vide la base et rejoue migrations et jeu de démonstration |
+
+### E-mails
+
+L'API envoie ses e-mails (mot de passe oublié, décision d'inscription) en SMTP avec [Nodemailer](https://nodemailer.com).
+
+- **Développement** : [Mailpit](https://mailpit.axllent.org) intercepte tout, rien ne part sur Internet. Ouvrez http://localhost:8025 pour lire les messages. En développement hors Docker, ajoutez `SMTP_HOST=127.0.0.1` et `SMTP_PORT=1025` dans **`apps/api/.env`** (l'API lit le `.env` de son propre dossier), puis relancez `npm run dev`.
+- **Sans `SMTP_HOST`** : les e-mails s'affichent dans la console de l'API.
+- **Production** : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec le SMTP d'un service d'envoi (Brevo, Mailjet…), sans changer le code. Voir `.env.example`.
 
 ## Tests et qualité
 
@@ -528,6 +549,7 @@ Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « A
 - Aucun secret versionné : seul `.env.example` est suivi par Git.
 - En-têtes de sécurité HTTP (Helmet), CORS restreint à l'origine du front, taille des requêtes limitée.
 - Mots de passe hachés avec bcrypt (12 tours), validation des entrées avec Zod.
+- Mot de passe oublié : jeton aléatoire de 256 bits, seul son hachage SHA-256 est stocké, usage unique, 30 minutes, réponse identique que le compte existe ou non, débit limité.
 - Données minimales sur les personnes (nom, prénom, e-mail professionnel), aucune donnée sur les bénéficiaires finaux.
 - Polices et ressources auto-hébergées : aucun transfert vers des tiers au chargement des pages.
 - Cible **WCAG 2.2 AA / RGAA 4.1.2** : contrastes vérifiés, focus visible, cibles de 48 px, statuts jamais portés par la seule couleur, respect de `prefers-reduced-motion`.

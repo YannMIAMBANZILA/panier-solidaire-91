@@ -43,3 +43,20 @@ export async function apiGetOptional<T>(path: string): Promise<T | null> {
   if (!res.ok) throw new Error(`API ${path} : ${res.status}`);
   return res.json() as Promise<T>;
 }
+
+/**
+ * Lien « mot de passe oublié » encore valable ? (US-AUTH-04). Sans cookie : la page est
+ * publique, le jeton est la seule preuve. Vérifié côté serveur pour afficher tout de suite
+ * « lien expiré » au lieu d'un formulaire qui échouerait à l'envoi.
+ */
+export async function isResetLinkValid(token: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_URL}/api/v1/auth/password/reset/${encodeURIComponent(token)}`, {
+      cache: "no-store",
+    });
+    if (res.status >= 500) throw new Error(`API : ${res.status}`);
+    return res.ok;
+  } catch (cause) {
+    throw new Error(`API injoignable sur ${API_URL} (lien de réinitialisation)`, { cause });
+  }
+}
