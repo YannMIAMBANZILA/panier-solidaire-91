@@ -17,6 +17,9 @@ let otherDonorId: string;
 let assoId: string;
 const today = todayInParis();
 const HOUR = 3600 * 1000;
+// Période d'hier à aujourd'hui : un lot collecté « il y a 1 h » peut tomber la veille quand
+// les tests tournent juste après minuit (heure de Paris).
+const since = todayInParis(new Date(Date.now() - 24 * HOUR));
 
 async function loginAs(role: "COMMERCE" | "ASSOCIATION" | "COORDINATION", organizationId?: string) {
   const user = await createUser(role);
@@ -113,7 +116,7 @@ describe("Attestations (US-COORD-02 / US-COM-03)", () => {
     await collected(otherDonorId); // autre commerce : exclu
     const res = await coord
       .get("/api/v1/coordination/certificates/preview")
-      .query({ donorId, from: today, to: today });
+      .query({ donorId, from: since, to: today });
     expect(res.status).toBe(200);
     expect(res.body.lines).toHaveLength(2);
     expect(res.body.weightKg).toBe(9.25);
@@ -123,22 +126,22 @@ describe("Attestations (US-COORD-02 / US-COM-03)", () => {
   it("refuse une période invalide (400) et un commerce inconnu (404)", async () => {
     const future = await coord
       .get("/api/v1/coordination/certificates/preview")
-      .query({ donorId, from: today, to: "2999-01-01" });
+      .query({ donorId, from: since, to: "2999-01-01" });
     expect(future.status).toBe(400);
     const reversed = await coord
       .get("/api/v1/coordination/certificates/preview")
-      .query({ donorId, from: today, to: "2020-01-01" });
+      .query({ donorId, from: since, to: "2020-01-01" });
     expect(reversed.status).toBe(400);
     const unknown = await coord
       .get("/api/v1/coordination/certificates/preview")
-      .query({ donorId: "00000000-0000-4000-8000-000000000000", from: today, to: today });
+      .query({ donorId: "00000000-0000-4000-8000-000000000000", from: since, to: today });
     expect(unknown.status).toBe(404);
   });
 
   it("génère l'attestation : lots CERTIFIED, totaux figés, numéro ATT-AAAA-NNNN", async () => {
     const res = await coord
       .post("/api/v1/coordination/certificates")
-      .send({ donorId, from: today, to: today });
+      .send({ donorId, from: since, to: today });
     expect(res.status).toBe(201);
     const c = res.body.certificate;
     certificateId = c.id;
@@ -154,7 +157,7 @@ describe("Attestations (US-COORD-02 / US-COM-03)", () => {
   it("ne réatteste jamais un lot : seconde génération sur la même période refusée (422)", async () => {
     const res = await coord
       .post("/api/v1/coordination/certificates")
-      .send({ donorId, from: today, to: today });
+      .send({ donorId, from: since, to: today });
     expect(res.status).toBe(422);
     expect(res.body.error).toBe("NO_COLLECTED_LOTS");
   });
@@ -165,7 +168,7 @@ describe("Attestations (US-COORD-02 / US-COM-03)", () => {
       [1, 2].map(() =>
         coord
           .post("/api/v1/coordination/certificates")
-          .send({ donorId: otherDonorId, from: today, to: today }),
+          .send({ donorId: otherDonorId, from: since, to: today }),
       ),
     );
     const statuses = results.map((r) => r.status).sort();
