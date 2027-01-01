@@ -78,9 +78,11 @@ export function titleCase(value: string): string {
   return value
     .toLowerCase()
     .split(/(\s+|-|')/)
-    .map((word, i) =>
-      i > 0 && small.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1),
-    )
+    .map((word, i) => {
+      // Sigle entre parenthèses (« (ASC) ») : gardé en majuscules.
+      if (/^\(.*\)$/.test(word)) return word.toUpperCase();
+      return i > 0 && small.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1);
+    })
     .join("");
 }
 

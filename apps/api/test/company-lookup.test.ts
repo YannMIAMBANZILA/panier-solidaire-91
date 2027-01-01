@@ -157,5 +157,8 @@ describe("mise en forme des données de l'annuaire", () => {
   it("passe les majuscules en casse de titre", () => {
     expect(titleCase("EPICERIE SOLIDAIRE DES ULIS")).toBe("Epicerie Solidaire des Ulis");
     expect(titleCase("SAINTE-GENEVIEVE-DES-BOIS")).toBe("Sainte-Genevieve-des-Bois");
+    expect(titleCase("ASSOCIATION DE SOLIDARITE CITOYENNE (ASC)")).toBe(
+      "Association de Solidarite Citoyenne (ASC)",
+    );
   });
 });
