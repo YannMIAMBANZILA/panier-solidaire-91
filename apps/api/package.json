@@ -16,7 +16,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -40,6 +41,7 @@
     "@types/node": "^22.0.0",
     "@types/pdfkit": "^0.17.7",
     "@types/supertest": "^6.0.3",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
     "prisma": "7.10.1",
     "supertest": "^7.1.0",

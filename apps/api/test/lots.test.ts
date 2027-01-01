@@ -130,6 +130,13 @@ describe("GET /api/v1/lots/mine et annulation (US-COM-02)", () => {
     expect(res.body.lots.map((l: { title: string }) => l.title)).not.toContain("Lot du commerce B");
   });
 
+  it("valide le paramètre scope avec Zod (400 si inconnu)", async () => {
+    expect((await commerceA.get("/api/v1/lots/mine?scope=all")).status).toBe(200);
+    const res = await commerceA.get("/api/v1/lots/mine?scope=tout");
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("VALIDATION_ERROR");
+  });
+
   it("annule un lot disponible", async () => {
     const created = await commerceA.post("/api/v1/lots").send(validLot());
     const res = await commerceA.post(`/api/v1/lots/${created.body.lot.id}/cancel`);
