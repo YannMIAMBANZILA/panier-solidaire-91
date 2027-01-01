@@ -498,7 +498,7 @@ npm run dev                 # API sur :4000 et web sur :3000 (en parallèle, jou
 
 L'API envoie ses e-mails (mot de passe oublié, décision d'inscription) en SMTP avec [Nodemailer](https://nodemailer.com).
 
-- **Développement** : [Mailpit](https://mailpit.axllent.org) intercepte tout, rien ne part sur Internet. Ouvrez http://localhost:8025 pour lire les messages.
+- **Développement** : [Mailpit](https://mailpit.axllent.org) intercepte tout, rien ne part sur Internet. Ouvrez http://localhost:8025 pour lire les messages. En développement hors Docker, ajoutez `SMTP_HOST=localhost` et `SMTP_PORT=1025` dans **`apps/api/.env`** (l'API lit le `.env` de son propre dossier), puis relancez `npm run dev`.
 - **Sans `SMTP_HOST`** : les e-mails s'affichent dans la console de l'API.
 - **Production** : renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` et `MAIL_FROM` avec le SMTP d'un service d'envoi (Brevo, Mailjet…), sans changer le code. Voir `.env.example`.
 
