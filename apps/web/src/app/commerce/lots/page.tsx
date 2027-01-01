@@ -17,6 +17,7 @@ export default async function MesLotsPage() {
           {lots.length} lot{lots.length > 1 ? "s" : ""} déclaré{lots.length > 1 ? "s" : ""}, du plus
           récent au plus ancien.
         </p>
+        <h2 className="sr-only">Lots déclarés</h2>
         <ul className="flex flex-col gap-4">
           {lots.map((lot) => (
             <li key={lot.id}>

@@ -61,6 +61,7 @@ export default async function AssociationHome({ searchParams }: PageProps<"/asso
           </p>
         ) : null}
 
+        <h2 className="sr-only">Lots disponibles à la réservation</h2>
         {shown.length === 0 ? (
           <p className="rounded-card bg-white p-6 text-muted">
             Aucun lot disponible pour le moment. Les nouveaux lots apparaissent ici dès leur
