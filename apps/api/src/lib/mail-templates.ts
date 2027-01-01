@@ -1,3 +1,5 @@
+import { env } from "./env.js";
+
 /**
  * Modèles d'e-mails aux couleurs du design system (style D) : HTML en tableaux et styles en
  * ligne, seule mise en forme fiable dans les messageries (Outlook, Gmail). Chaque modèle
@@ -28,25 +30,41 @@ function escapeHtml(value: string) {
     .replace(/'/g, "&#39;");
 }
 
-/** Gabarit commun : bandeau vert, carte blanche arrondie, pied de page. */
+/**
+ * Polices de l'application (Nunito pour le titre, Atkinson Hyperlegible Next pour le texte),
+ * servies par le site (apps/web/public/fonts). Apple Mail, iOS et Thunderbird les affichent ;
+ * Gmail et Outlook les ignorent et prennent Arial : le message reste lisible partout.
+ */
+function fontFaces() {
+  const font = (file: string) => `${env.APP_URL}/fonts/${file}.woff2`;
+  return `@font-face{font-family:"Nunito";font-weight:800;src:url(${font("nunito-latin-800-normal")}) format("woff2");}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:400;src:url(${font("atkinson-hyperlegible-next-latin-400-normal")}) format("woff2");}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:700;src:url(${font("atkinson-hyperlegible-next-latin-700-normal")}) format("woff2");}`;
+}
+
+const SANS = `'Atkinson Hyperlegible Next',Arial,Helvetica,sans-serif`;
+const HEADING = `Nunito,'Atkinson Hyperlegible Next',Arial,Helvetica,sans-serif`;
+
+/** Gabarit commun, comme l'écran de connexion : logo couleur et nom centrés, texte centré. */
 function layout({ preheader, body }: { preheader: string; body: string }) {
   return `<!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Le Panier Solidaire 91</title></head>
-<body style="margin:0;padding:0;background:${COLORS.bg};font-family:Arial,Helvetica,sans-serif;color:${COLORS.text};">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Le Panier Solidaire 91</title>
+<style>${fontFaces()}</style></head>
+<body style="margin:0;padding:0;background:${COLORS.bg};font-family:${SANS};color:${COLORS.text};">
 <span style="display:none;max-height:0;overflow:hidden;">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.bg};padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td align="center" style="background:${COLORS.primary};border-radius:24px 24px 0 0;padding:24px 28px 20px;color:#ffffff;font-size:20px;font-weight:bold;text-align:center;">
-<img src="cid:${LOGO_CID}" width="72" height="72" alt="" style="display:block;margin:0 auto 8px;border:0;">
-Le Panier Solidaire <span style="display:inline-block;background:${COLORS.coral};border-radius:50%;width:32px;height:32px;line-height:32px;text-align:center;font-size:15px;">91</span>
+<tr><td align="center" style="padding:16px 28px 24px;text-align:center;">
+<img src="cid:${LOGO_CID}" width="96" height="96" alt="" style="display:block;margin:0 auto 12px;border:0;">
+<p style="margin:0;font-family:${HEADING};font-weight:800;font-size:28px;line-height:34px;color:${COLORS.text};">Le Panier<br>Solidaire&nbsp;<span style="display:inline-block;background:${COLORS.coral};color:#ffffff;border-radius:50%;width:36px;height:36px;line-height:36px;text-align:center;font-size:18px;vertical-align:middle;">91</span></p>
 </td></tr>
-<tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:28px;font-size:16px;line-height:24px;">
+<tr><td align="center" style="background:#ffffff;border-radius:24px;padding:32px 28px;font-size:16px;line-height:24px;text-align:center;">
 ${body}
 </td></tr>
-<tr><td style="padding:16px 28px;font-size:13px;line-height:20px;color:${COLORS.muted};text-align:center;">
-Réseau anti-gaspillage alimentaire de l'Essonne · Message automatique, merci de ne pas y répondre.
+<tr><td align="center" style="padding:16px 28px;font-size:13px;line-height:20px;color:${COLORS.muted};text-align:center;">
+Ensemble contre le gaspillage alimentaire en Essonne<br>Message automatique, merci de ne pas y répondre.
 </td></tr>
 </table>
 </td></tr>
@@ -56,9 +74,9 @@ Réseau anti-gaspillage alimentaire de l'Essonne · Message automatique, merci d
 }
 
 function button(href: string, label: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:24px auto;"><tr>
 <td style="background:${COLORS.primary};border-radius:999px;">
-<a href="${escapeHtml(href)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-weight:bold;text-decoration:none;font-size:16px;">${escapeHtml(label)}</a>
+<a href="${escapeHtml(href)}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-family:${SANS};font-weight:bold;text-decoration:none;font-size:16px;">${escapeHtml(label)}</a>
 </td></tr></table>`;
 }
 
@@ -84,7 +102,7 @@ export function passwordResetMail({
   ].join("\n");
   const html = layout({
     preheader: `Lien valable ${minutes} minutes pour choisir un nouveau mot de passe.`,
-    body: `<h1 style="margin:0 0 16px;font-size:22px;line-height:28px;">Réinitialiser votre mot de passe</h1>
+    body: `<h1 style="margin:0 0 16px;font-family:${HEADING};font-weight:800;font-size:22px;line-height:28px;">Réinitialiser votre mot de passe</h1>
 <p style="margin:0 0 12px;">Bonjour ${escapeHtml(firstName)},</p>
 <p style="margin:0;">Vous avez demandé à réinitialiser le mot de passe de votre compte. Ce lien est valable <strong>${minutes}&nbsp;minutes</strong> et ne fonctionne qu'une fois.</p>
 ${button(link, "Choisir un nouveau mot de passe")}

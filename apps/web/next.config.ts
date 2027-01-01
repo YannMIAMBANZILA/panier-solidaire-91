@@ -38,7 +38,11 @@ const nextConfig: NextConfig = {
   // Toutes les pages métier dépendent de l'utilisateur connecté : pas de Cache Components.
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Polices lues par les e-mails (webmails) : chargées depuis un autre domaine, donc CORS.
+      { source: "/fonts/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+    ];
   },
   async rewrites() {
     return [{ source: "/api/v1/:path*", destination: `${API_URL}/api/v1/:path*` }];
