@@ -12,6 +12,13 @@ const COLORS = {
   coral: "#B4370F",
 };
 
+/**
+ * Logo joint à l'e-mail (pièce jointe « inline » référencée par cid:) : contrairement à une
+ * image distante, il s'affiche sans que le client mail bloque les images externes, et sans
+ * dépendre d'un serveur public. PNG car Gmail et Outlook n'affichent pas le SVG.
+ */
+export const LOGO_CID = "logo@panier-solidaire-91";
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, "&amp;")
@@ -31,7 +38,8 @@ function layout({ preheader, body }: { preheader: string; body: string }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${COLORS.bg};padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-<tr><td style="background:${COLORS.primary};border-radius:24px 24px 0 0;padding:20px 28px;color:#ffffff;font-size:20px;font-weight:bold;">
+<tr><td align="center" style="background:${COLORS.primary};border-radius:24px 24px 0 0;padding:24px 28px 20px;color:#ffffff;font-size:20px;font-weight:bold;text-align:center;">
+<img src="cid:${LOGO_CID}" width="72" height="72" alt="" style="display:block;margin:0 auto 8px;border:0;">
 Le Panier Solidaire <span style="display:inline-block;background:${COLORS.coral};border-radius:50%;width:32px;height:32px;line-height:32px;text-align:center;font-size:15px;">91</span>
 </td></tr>
 <tr><td style="background:#ffffff;border-radius:0 0 24px 24px;padding:28px;font-size:16px;line-height:24px;">
