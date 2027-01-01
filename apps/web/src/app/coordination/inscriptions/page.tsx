@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CircleCheck } from "lucide-react";
 import { RegistrationActions } from "@/components/coordination/registration-actions";
-import { PageHeader } from "@/components/page-header";
+import { ScreenTitle, TABLE } from "@/components/coordination/screen-title";
 import { apiGet } from "@/lib/api";
 import { formatSiret, type Registration } from "@/lib/registrations";
 
@@ -28,77 +28,78 @@ export default async function InscriptionsPage({
   );
 
   return (
-    <>
-      <PageHeader title="Inscriptions à valider" backHref="/coordination" />
-      <main id="contenu" className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6">
-        <div role="status" className="empty:hidden">
-          {done ? (
-            <p className="flex items-center gap-2 rounded-card bg-status-collecte-bg p-4 font-bold text-status-collecte">
-              <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
-              {done}
-            </p>
-          ) : null}
-        </div>
+    <main id="contenu" className="flex flex-col gap-8 px-6 py-10 lg:px-12">
+      <ScreenTitle title="Inscriptions à valider" />
+      <div role="status" className="empty:hidden">
+        {done ? (
+          <p className="flex items-center gap-2 rounded-card bg-status-collecte-bg p-4 font-bold text-status-collecte">
+            <CircleCheck aria-hidden="true" className="size-5 shrink-0" />
+            {done}
+          </p>
+        ) : null}
+      </div>
 
-        <h2 className="text-title-22">
+      <section aria-labelledby="demandes" className="flex flex-col gap-4">
+        <h2 id="demandes" className="text-title-22">
           {registrations.length === 0
             ? "Aucune demande en attente"
             : `${registrations.length} demande${registrations.length > 1 ? "s" : ""} en attente`}
         </h2>
-
-        {registrations.map((r) => {
-          const org = r.organization;
-          const isAsso = r.role === "ASSOCIATION";
-          return (
-            <article
-              key={r.id}
-              aria-labelledby={`demande-${r.id}`}
-              className="flex flex-col gap-4 rounded-card bg-white p-6 md:flex-row md:justify-between"
-            >
-              <div className="flex flex-col gap-2">
-                <h3 id={`demande-${r.id}`} className="text-title-22">
-                  {org?.name ?? "Structure inconnue"}
-                </h3>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                  <dt className="text-muted">Profil</dt>
-                  <dd>{isAsso ? "Association" : "Commerce"}</dd>
-                  <dt className="text-muted">{isAsso ? "RNA" : "SIRET"}</dt>
-                  <dd className="font-bold">
-                    {isAsso ? org?.rnaNumber : org?.siret ? formatSiret(org.siret) : "—"}
-                  </dd>
-                  {isAsso ? (
-                    <>
-                      <dt className="text-muted">Équipement</dt>
-                      <dd>
-                        {org?.hasColdVehicle ? "Véhicule frigorifique" : "Véhicule sans froid"}
-                      </dd>
-                    </>
-                  ) : null}
-                  <dt className="text-muted">Adresse</dt>
-                  <dd>
-                    {org?.address}, {org?.postalCode} {org?.city}
-                  </dd>
-                  <dt className="text-muted">Contact</dt>
-                  <dd>
-                    {r.firstName} {r.lastName} · {r.email}
-                    {org?.phone ? ` · ${org.phone}` : ""}
-                  </dd>
-                  <dt className="text-muted">Reçue le</dt>
-                  <dd>{receivedOn(r.createdAt)}</dd>
-                </dl>
-              </div>
-              <div className="md:w-80">
-                <RegistrationActions id={r.id} structure={org?.name ?? "cette structure"} />
-              </div>
-            </article>
-          );
-        })}
-
+        {registrations.length > 0 ? (
+          <div className={TABLE.wrap}>
+            <table className={`${TABLE.table} min-w-[760px]`}>
+              <caption className="sr-only">Demandes d&apos;inscription à instruire</caption>
+              <thead>
+                <tr>
+                  {["Structure", "Profil", "Équipement déclaré", "Reçue le", "Actions"].map((h) => (
+                    <th key={h} scope="col" className={TABLE.th}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {registrations.map((r) => {
+                  const org = r.organization;
+                  const isAsso = r.role === "ASSOCIATION";
+                  const id = isAsso ? org?.rnaNumber : org?.siret ? formatSiret(org.siret) : null;
+                  return (
+                    <tr key={r.id}>
+                      <th scope="row" className={`${TABLE.td} font-normal`}>
+                        {org?.name ?? "Structure inconnue"}
+                        <span className="block text-caption text-muted">
+                          {isAsso ? "RNA" : "SIRET"} {id ?? "—"} · {org?.postalCode} {org?.city}
+                        </span>
+                        <span className="block text-caption text-muted">
+                          {r.firstName} {r.lastName} · {r.email}
+                          {org?.phone ? ` · ${org.phone}` : ""}
+                        </span>
+                      </th>
+                      <td className={TABLE.td}>{isAsso ? "Association" : "Commerce"}</td>
+                      <td className={TABLE.td}>
+                        {isAsso
+                          ? org?.hasColdVehicle
+                            ? "Véhicule frigorifique"
+                            : "Véhicule sans froid"
+                          : "—"}
+                      </td>
+                      <td className={TABLE.td}>{receivedOn(r.createdAt)}</td>
+                      <td className={`${TABLE.td} whitespace-nowrap`}>
+                        <RegistrationActions id={r.id} structure={org?.name ?? "cette structure"} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
         <p className="text-muted">
-          Avant de valider, vérifiez le SIRET sur annuaire-entreprises.data.gouv.fr ou le numéro RNA
-          sur le Journal officiel des associations. Un refus demande un motif, envoyé par e-mail.
+          Un refus demande un motif, envoyé par e-mail à la structure. Avant de valider, vérifiez le
+          SIRET sur annuaire-entreprises.data.gouv.fr ou le RNA au Journal officiel des
+          associations.
         </p>
-      </main>
-    </>
+      </section>
+    </main>
   );
 }

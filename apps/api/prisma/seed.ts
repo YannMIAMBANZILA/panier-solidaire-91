@@ -28,6 +28,7 @@ async function main() {
   const boulangerie = await prisma.organization.create({
     data: {
       name: "Boulangerie du Marché",
+      phone: "01 99 00 91 01", // plage fictive réservée par l'Arcep
       type: "DONOR_COMMERCE",
       siret: "12345678900015",
       address: "12 place du Marché",
@@ -38,6 +39,7 @@ async function main() {
   const superette = await prisma.organization.create({
     data: {
       name: "Supérette Les Halles",
+      phone: "01 99 00 91 02", // plage fictive réservée par l'Arcep
       type: "DONOR_COMMERCE",
       siret: "98765432100023",
       address: "3 rue des Halles",
@@ -48,6 +50,7 @@ async function main() {
   const asso = await prisma.organization.create({
     data: {
       name: "Entraide Alimentaire Essonne",
+      phone: "01 99 00 91 03", // plage fictive réservée par l'Arcep
       type: "BENEFICIARY_ASSO",
       rnaNumber: "W913000001",
       address: "8 avenue de la Solidarité",
@@ -270,6 +273,19 @@ async function main() {
       },
     }),
   ]);
+
+  // Date de déclaration plausible (6 h avant le créneau, jamais dans le futur) pour que
+  // l'historique de la fiche lot (E-COORD-05) se lise dans l'ordre : déclaré, réservé, collecté.
+  await Promise.all(
+    lots.map((lot) =>
+      prisma.foodLot.update({
+        where: { id: lot.id },
+        data: {
+          createdAt: new Date(Math.min(Date.now(), lot.pickupStart.getTime() - 6 * 3600 * 1000)),
+        },
+      }),
+    ),
+  );
 
   const reserved = lots[3];
   await prisma.collectionVoucher.create({

@@ -43,6 +43,8 @@ const ROUTES: Route[] = [
     path: `/api/v1/coordination/registrations/${SAMPLE_ID}/reject`,
     allowed: ["COORDINATION"],
   },
+  { method: "get", path: "/api/v1/coordination/lots", allowed: ["COORDINATION"] },
+  { method: "get", path: `/api/v1/coordination/lots/${SAMPLE_ID}`, allowed: ["COORDINATION"] },
   { method: "get", path: "/api/v1/certificates", allowed: ["COMMERCE"] },
   {
     method: "get",
