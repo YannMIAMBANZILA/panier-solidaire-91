@@ -20,6 +20,7 @@ enum AccountStatus {
   PENDING
   ACTIVE
   SUSPENDED
+  REJECTED
 }
 
 enum OrganizationType {
@@ -70,20 +71,28 @@ model Organization {
 }
 
 model User {
-  id             String        @id @default(uuid()) @db.Uuid
-  email          String        @unique @db.VarChar(255)
-  passwordHash   String        @map("password_hash") @db.VarChar(255)
-  firstName      String        @map("first_name") @db.VarChar(80)
-  lastName       String        @map("last_name") @db.VarChar(80)
-  role           Role
-  status         AccountStatus @default(PENDING)
-  organizationId String?       @map("organization_id") @db.Uuid
-  lastLoginAt    DateTime?     @map("last_login_at")
-  createdAt      DateTime      @default(now()) @map("created_at")
-  updatedAt      DateTime      @updatedAt @map("updated_at")
+  id               String        @id @default(uuid()) @db.Uuid
+  email            String        @unique @db.VarChar(255)
+  passwordHash     String        @map("password_hash") @db.VarChar(255)
+  firstName        String        @map("first_name") @db.VarChar(80)
+  lastName         String        @map("last_name") @db.VarChar(80)
+  role             Role
+  status           AccountStatus @default(PENDING)
+  organizationId   String?       @map("organization_id") @db.Uuid
+  lastLoginAt      DateTime?     @map("last_login_at")
+  /// Consentement à la politique de confidentialité, donné à la demande d'inscription (RGPD).
+  privacyConsentAt DateTime?     @map("privacy_consent_at")
+  /// Instruction de la demande par la coordination (US-COORD-01).
+  reviewedAt       DateTime?     @map("reviewed_at")
+  reviewedById     String?       @map("reviewed_by_id") @db.Uuid
+  reviewNote       String?       @map("review_note") @db.VarChar(500)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
 
   organization       Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   issuedCertificates TaxCertificate[]
+  reviewedBy         User?            @relation("Reviews", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedUsers      User[]           @relation("Reviews")
 
   @@index([organizationId])
   @@map("app_user")

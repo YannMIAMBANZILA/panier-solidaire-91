@@ -1,8 +1,11 @@
 import { Router } from "express";
+import { z } from "zod";
 import { computeCertificate } from "../lib/certificates.js";
+import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
 import { parsePeriod } from "../schemas/period.js";
+import { reviewDecisionSchema } from "../schemas/registration.js";
 import { issueCertificate } from "../services/certificate-issue.js";
 import {
   certificateSelect,
@@ -10,8 +13,13 @@ import {
   donorOrThrow,
   serializeCertificate,
 } from "../services/certificate-queries.js";
+import {
+  countPendingRegistrations,
+  listPendingRegistrations,
+  reviewRegistration,
+} from "../services/registration.js";
 
-/** Espace coordination : attestations de dons (US-COORD-02, écran E-COORD-03). */
+/** Espace coordination : inscriptions (US-COORD-01) et attestations de dons (US-COORD-02). */
 export const coordinationRouter = Router();
 coordinationRouter.use(requireAuth, requireRole("COORDINATION"));
 
@@ -47,4 +55,45 @@ coordinationRouter.get("/certificates", async (_req, res) => {
 coordinationRouter.post("/certificates", async (req, res) => {
   const certificate = await issueCertificate(parsePeriod(req.body), req.user!.id);
   res.status(201).json({ certificate });
+});
+
+/* Inscriptions à valider (US-COORD-01, écran E-COORD-01) */
+
+const userIdOf = (raw: unknown) => {
+  const id = z.uuid().safeParse(raw);
+  if (!id.success) throw new HttpError(404, "NOT_FOUND", "Demande introuvable");
+  return id.data;
+};
+
+/** GET /api/v1/coordination/registrations : demandes en attente, les plus anciennes d'abord. */
+coordinationRouter.get("/registrations", async (_req, res) => {
+  res.json({ registrations: await listPendingRegistrations() });
+});
+
+/** GET /api/v1/coordination/registrations/count : pastille du menu. */
+coordinationRouter.get("/registrations/count", async (_req, res) => {
+  res.json({ pending: await countPendingRegistrations() });
+});
+
+/** POST /api/v1/coordination/registrations/:id/approve : active le compte. */
+coordinationRouter.post("/registrations/:id/approve", async (req, res) => {
+  const result = await reviewRegistration(userIdOf(req.params.id), req.user!.id, {
+    status: "ACTIVE",
+  });
+  res.json({ registration: result });
+});
+
+/** POST /api/v1/coordination/registrations/:id/reject : refuse avec un motif, envoyé par e-mail. */
+coordinationRouter.post("/registrations/:id/reject", async (req, res) => {
+  const id = userIdOf(req.params.id);
+  const parsed = reviewDecisionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    const message = z.flattenError(parsed.error).fieldErrors.reason?.[0] ?? "Motif invalide";
+    throw new HttpError(400, "VALIDATION_ERROR", message);
+  }
+  const result = await reviewRegistration(id, req.user!.id, {
+    status: "REJECTED",
+    reason: parsed.data.reason,
+  });
+  res.json({ registration: result });
 });

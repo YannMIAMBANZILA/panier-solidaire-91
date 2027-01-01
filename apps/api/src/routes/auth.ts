@@ -8,6 +8,8 @@ import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { SESSION_COOKIE, signSession } from "../lib/token.js";
 import { requireAuth } from "../middlewares/auth.js";
+import { registrationSchema } from "../schemas/registration.js";
+import { registerOrganization } from "../services/registration.js";
 
 /** Accueil de chaque profil côté front (E-COM-01, E-ASSO-01, E-COORD-01). */
 export const HOME_BY_ROLE: Record<Role, string> = {
@@ -38,8 +40,38 @@ function cookieOptions(): CookieOptions {
   };
 }
 
-export function createAuthRouter({ loginLimit = 5 }: { loginLimit?: number } = {}) {
+export function createAuthRouter({
+  loginLimit = 5,
+  registerLimit = 5,
+}: { loginLimit?: number; registerLimit?: number } = {}) {
   const router = Router();
+
+  // 5 demandes d'inscription par heure et par adresse IP : freine les inscriptions en masse.
+  const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: registerLimit,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      error: "TOO_MANY_ATTEMPTS",
+      message: "Trop de demandes d'inscription. Réessayez dans une heure.",
+    },
+  });
+
+  /** POST /api/v1/auth/register : demande d'inscription, compte en attente (US-AUTH-02). */
+  router.post("/register", registerLimiter, async (req, res) => {
+    const parsed = registrationSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: "VALIDATION_ERROR",
+        message: "Certains champs sont à corriger",
+        fields: z.flattenError(parsed.error).fieldErrors,
+      });
+      return;
+    }
+    const user = await registerOrganization(parsed.data);
+    res.status(201).json({ user });
+  });
 
   const loginLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -71,6 +103,13 @@ export function createAuthRouter({ loginLimit = 5 }: { loginLimit?: number } = {
         403,
         "ACCOUNT_PENDING",
         "Votre inscription est en cours de validation par la coordination.",
+      );
+    }
+    if (user.status === "REJECTED") {
+      throw new HttpError(
+        403,
+        "ACCOUNT_REJECTED",
+        "Votre demande d'inscription n'a pas été acceptée. Le motif vous a été envoyé par e-mail.",
       );
     }
     if (user.status === "SUSPENDED") {
