@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CircleCheck } from "lucide-react";
 import { CertificateCard } from "@/components/certificate-card";
 import { GenerateButton } from "@/components/coordination/generate-button";
-import { ScreenTitle, TABLE } from "@/components/coordination/screen-title";
+import { FIELD, ScreenTitle, TABLE } from "@/components/coordination/screen-title";
 import { Button } from "@/components/ui/button";
 import { apiGet } from "@/lib/api";
 import type { Certificate, CertificatePreview } from "@/lib/certificates";
@@ -74,17 +74,11 @@ export default async function CoordinationCertificatesPage({
         className="flex flex-col gap-4"
       >
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor="donorId" className="font-bold">
               Commerce donateur
             </label>
-            <select
-              id="donorId"
-              name="donorId"
-              defaultValue={donorId}
-              required
-              className="min-h-14 rounded-full border-2 border-border bg-white px-6"
-            >
+            <select id="donorId" name="donorId" defaultValue={donorId} required className={FIELD}>
               <option value="">Choisir un commerce</option>
               {donors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -97,7 +91,7 @@ export default async function CoordinationCertificatesPage({
             { id: "from", label: "Du", value: from },
             { id: "to", label: "Au", value: to },
           ].map((f) => (
-            <div key={f.id} className="flex flex-col gap-2">
+            <div key={f.id} className="flex min-w-0 flex-col gap-2">
               <label htmlFor={f.id} className="font-bold">
                 {f.label}
               </label>
@@ -108,7 +102,7 @@ export default async function CoordinationCertificatesPage({
                 defaultValue={f.value}
                 max={max}
                 required
-                className="min-h-14 rounded-full border-2 border-border bg-white px-6"
+                className={FIELD}
               />
             </div>
           ))}

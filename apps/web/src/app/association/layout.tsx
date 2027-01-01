@@ -10,7 +10,7 @@ const NAV: NavItem[] = [
 export default async function AssociationLayout({ children }: LayoutProps<"/association">) {
   await requireRole("ASSOCIATION");
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col pb-28">
+    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
       {children}
       <MobileNav items={NAV} hideOn={["/association/lots/"]} />
     </div>

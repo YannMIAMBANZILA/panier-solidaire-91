@@ -22,7 +22,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="fr" className="h-full antialiased">
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {/* Lien d'évitement (RGAA 12.7) : premier élément atteint au clavier. */}
+        <a
+          href="#contenu"
+          className="sr-only z-50 rounded-full bg-white font-bold text-primary shadow-md focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:px-6 focus:py-3"
+        >
+          Aller au contenu
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

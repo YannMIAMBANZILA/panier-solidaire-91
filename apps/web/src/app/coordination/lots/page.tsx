@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
-import { KpiCard, ScreenTitle, TABLE } from "@/components/coordination/screen-title";
+import { FIELD, KpiCard, ScreenTitle, TABLE } from "@/components/coordination/screen-title";
 import { CategoryBadge } from "@/components/ui/category-badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -14,7 +14,6 @@ export const metadata: Metadata = { title: "Suivi des lots" };
 
 type Donor = { id: string; name: string; city: string };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const field = "min-h-14 rounded-full border-2 border-border bg-white px-6";
 
 /**
  * E-COORD-02 · Suivi de tous les lots du réseau, triés par urgence (US-COORD-04).
@@ -86,13 +85,13 @@ export default async function CoordinationLotsPage({
         <form
           method="get"
           aria-label="Filtrer les lots"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto] xl:items-end"
+          className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_auto] xl:items-end"
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor="status" className="font-bold">
               Statut
             </label>
-            <select id="status" name="status" defaultValue={status} className={field}>
+            <select id="status" name="status" defaultValue={status} className={FIELD}>
               <option value="">Tous</option>
               {STATUS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -101,11 +100,11 @@ export default async function CoordinationLotsPage({
               ))}
             </select>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2">
             <label htmlFor="donorId" className="font-bold">
               Commerce
             </label>
-            <select id="donorId" name="donorId" defaultValue={donorId} className={field}>
+            <select id="donorId" name="donorId" defaultValue={donorId} className={FIELD}>
               <option value="">Tous</option>
               {donors.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -118,11 +117,11 @@ export default async function CoordinationLotsPage({
             { id: "from", label: "Retrait du", value: from },
             { id: "to", label: "Au", value: to },
           ].map((f) => (
-            <div key={f.id} className="flex flex-col gap-2">
+            <div key={f.id} className="flex min-w-0 flex-col gap-2">
               <label htmlFor={f.id} className="font-bold">
                 {f.label}
               </label>
-              <input id={f.id} name={f.id} type="date" defaultValue={f.value} className={field} />
+              <input id={f.id} name={f.id} type="date" defaultValue={f.value} className={FIELD} />
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3">

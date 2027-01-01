@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Field } from "@/components/ui/field";
@@ -162,249 +163,265 @@ export function NewLotWizard() {
   };
 
   return (
-    <div className="flex flex-1 flex-col gap-6 px-4 py-6">
-      <div>
-        <p className="text-caption text-muted" id="etape">
-          Étape {step} sur 3
-        </p>
-        <div aria-hidden="true" className="mt-2 h-2 rounded-full bg-[#D5E0DF]">
-          <div
-            className="h-2 rounded-full bg-teal transition-[width]"
-            style={{ width: `${(step / 3) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      <h2 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">
-        Étape {step} sur 3 : {headings[step]}
-      </h2>
-
-      <div role="alert" className="empty:hidden">
-        {errors.form ? (
-          <p className="rounded-card border-2 border-error bg-white p-4 font-bold text-error">
-            {errors.form}
-          </p>
-        ) : null}
-      </div>
-
-      {step === 1 ? (
-        <>
-          <ChoiceChips
-            name="category"
-            legend={headings[1]}
-            value={category}
-            onChange={setCategory}
-            error={errors.category}
-            options={[
-              { value: "DRY", label: "Sec", icon: "🥖" },
-              { value: "FRESH", label: "Frais", icon: "🧀" },
-              { value: "FROZEN", label: "Surgelé", icon: "❄️" },
-            ]}
-          />
-          <Field
-            id="title"
-            label="Nature du lot"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            error={errors.title}
-            maxLength={120}
-            autoComplete="off"
-          />
-          <div className="-mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-caption text-muted">Suggestions :</span>
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setTitle(s)}
-                className="min-h-10 rounded-full border border-border bg-white px-3 text-caption hover:bg-bg"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </>
-      ) : null}
-
-      {step === 2 ? (
-        <>
-          <p className="font-heading text-title-22">{headings[2]}</p>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="weight" className="font-bold">
-              Poids estimé (kg)
-            </label>
-            <div className="flex min-h-16 items-center justify-between rounded-full border-2 border-border bg-white p-1">
-              <button
-                type="button"
-                onClick={() => setWeight((w) => Math.max(0.5, Math.round((w - 0.5) * 2) / 2))}
-                className="inline-flex size-12 items-center justify-center rounded-full bg-[#E3F0EE] text-primary"
-              >
-                <Minus aria-hidden="true" className="size-5" />
-                <span className="sr-only">Retirer 0,5 kg</span>
-              </button>
-              <input
-                id="weight"
-                type="number"
-                inputMode="decimal"
-                min={0.5}
-                step={0.5}
-                value={weight}
-                onChange={(e) => setWeight(Number(e.target.value))}
-                aria-invalid={errors.weightKg ? true : undefined}
-                className="w-24 bg-transparent text-center text-title-22 font-bold outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setWeight((w) => Math.round((w + 0.5) * 2) / 2)}
-                className="inline-flex size-12 items-center justify-center rounded-full bg-[#E3F0EE] text-primary"
-              >
-                <Plus aria-hidden="true" className="size-5" />
-                <span className="sr-only">Ajouter 0,5 kg</span>
-              </button>
-            </div>
-            {errors.weightKg ? <p className="font-bold text-error">⚠ {errors.weightKg}</p> : null}
-          </div>
-          <Field
-            id="value"
-            label="Valeur estimée (€ HT)"
-            hint="Proposée à partir du poids et de la catégorie, modifiable."
-            inputMode="decimal"
-            value={effectiveValue}
-            onChange={(e) => {
-              setValueTouched(true);
-              setValue(e.target.value);
-            }}
-            error={errors.marketValueEur}
-          />
-          <ChoiceChips
-            name="expirationType"
-            legend="Type de date limite"
-            value={expirationType}
-            onChange={setExpirationType}
-            options={[
-              { value: "DLC", label: "DLC (à consommer jusqu'au)" },
-              { value: "DDM", label: "DDM (de préférence avant)" },
-            ]}
-          />
-          <Field
-            id="expirationDate"
-            type="date"
-            label={`Date limite (${expirationType})`}
-            value={expirationDate}
-            min={localDate(new Date())}
-            onChange={(e) => setExpirationDate(e.target.value)}
-            error={errors.expirationDate}
-          />
-        </>
-      ) : null}
-
-      {step === 3 ? (
-        <>
-          <ChoiceChips
-            name="slot"
-            legend={headings[3]}
-            value={slot}
-            onChange={setSlot}
-            error={errors.slot}
-            options={slotOptions}
-          />
-          {slot === "custom" ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                id="pickupStart"
-                type="datetime-local"
-                label="Début du retrait"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-              />
-              <Field
-                id="pickupEnd"
-                type="datetime-local"
-                label="Fin du retrait"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                error={errors.pickupEnd}
+    <>
+      {/* Un seul retour (choix de Yann après test) : la flèche revient d'une étape, et ne
+          quitte l'assistant qu'à l'étape 1. Pas de bouton « Précédent » en bas d'écran. */}
+      {step > 1 ? (
+        <PageHeader
+          title="Nouveau lot"
+          onBack={() => setStep((s) => (s - 1) as Step)}
+          backLabel={`Revenir à l'étape ${step - 1}`}
+        />
+      ) : (
+        <PageHeader
+          title="Nouveau lot"
+          backHref="/commerce"
+          backLabel="Quitter et revenir à l'accueil"
+        />
+      )}
+      <main id="contenu" className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col gap-6 px-4 pt-6">
+          <div>
+            <p className="text-caption text-muted" id="etape">
+              Étape {step} sur 3
+            </p>
+            <div aria-hidden="true" className="mt-2 h-2 rounded-full bg-[#D5E0DF]">
+              <div
+                className="h-2 rounded-full bg-teal transition-[width]"
+                style={{ width: `${(step / 3) * 100}%` }}
               />
             </div>
-          ) : errors.pickupEnd ? (
-            <p className="font-bold text-error">⚠ {errors.pickupEnd}</p>
+          </div>
+
+          <h2 ref={headingRef} tabIndex={-1} className="sr-only focus:outline-none">
+            Étape {step} sur 3 : {headings[step]}
+          </h2>
+
+          <div role="alert" className="empty:hidden">
+            {errors.form ? (
+              <p className="rounded-card border-2 border-error bg-white p-4 font-bold text-error">
+                {errors.form}
+              </p>
+            ) : null}
+          </div>
+
+          {step === 1 ? (
+            <>
+              <ChoiceChips
+                name="category"
+                legend={headings[1]}
+                value={category}
+                onChange={setCategory}
+                error={errors.category}
+                options={[
+                  { value: "DRY", label: "Sec", icon: "🥖" },
+                  { value: "FRESH", label: "Frais", icon: "🧀" },
+                  { value: "FROZEN", label: "Surgelé", icon: "❄️" },
+                ]}
+              />
+              <Field
+                id="title"
+                label="Nature du lot"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                error={errors.title}
+                maxLength={120}
+                autoComplete="off"
+              />
+              <div className="-mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-caption text-muted">Suggestions :</span>
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setTitle(s)}
+                    className="min-h-10 rounded-full border border-border bg-white px-3 text-caption hover:bg-bg"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : null}
 
-          <section aria-labelledby="recap" className="rounded-card bg-white p-6 shadow-sm">
-            <h3 id="recap" className="mb-3 font-bold">
-              Récapitulatif
-            </h3>
-            <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3">
-              <dt className="text-muted">Lot</dt>
-              <dd className="font-bold">
-                {title}{" "}
-                <span className="ml-1 rounded-full border-2 border-muted px-2 text-caption">
-                  {category ? CATEGORY_LABEL[category] : ""}
-                </span>
-              </dd>
-              <dd>
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="font-bold text-primary underline"
-                >
-                  Modifier<span className="sr-only"> le lot</span>
-                </button>
-              </dd>
-              <dt className="text-muted">Quantité</dt>
-              <dd className="font-bold">
-                ≈ {weight.toLocaleString("fr-FR")} kg ·{" "}
-                {euro(Number(effectiveValue.replace(",", ".")) || 0)}
-              </dd>
-              <dd>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="font-bold text-primary underline"
-                >
-                  Modifier<span className="sr-only"> la quantité</span>
-                </button>
-              </dd>
-              <dt className="text-muted">{expirationType}</dt>
-              <dd className="font-bold">{formatExpiration(expirationDate)}</dd>
-              <dd>
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="font-bold text-primary underline"
-                >
-                  Modifier<span className="sr-only"> la date limite</span>
-                </button>
-              </dd>
-              {range && range.end > range.start ? (
-                <>
-                  <dt className="text-muted">Retrait</dt>
-                  <dd className="col-span-2 font-bold">
-                    {formatSlot(range.start.toISOString(), range.end.toISOString())}
-                  </dd>
-                </>
-              ) : null}
-            </dl>
-          </section>
-        </>
-      ) : null}
+          {step === 2 ? (
+            <>
+              <p className="font-heading text-title-22">{headings[2]}</p>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="weight" className="font-bold">
+                  Poids estimé (kg)
+                </label>
+                <div className="flex min-h-16 items-center justify-between rounded-full border-2 border-border bg-white p-1">
+                  <button
+                    type="button"
+                    onClick={() => setWeight((w) => Math.max(0.5, Math.round((w - 0.5) * 2) / 2))}
+                    className="inline-flex size-12 items-center justify-center rounded-full bg-[#E3F0EE] text-primary"
+                  >
+                    <Minus aria-hidden="true" className="size-5" />
+                    <span className="sr-only">Retirer 0,5 kg</span>
+                  </button>
+                  <input
+                    id="weight"
+                    type="number"
+                    inputMode="decimal"
+                    min={0.5}
+                    step={0.5}
+                    value={weight}
+                    onChange={(e) => setWeight(Number(e.target.value))}
+                    aria-invalid={errors.weightKg ? true : undefined}
+                    className="w-24 bg-transparent text-center text-title-22 font-bold outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setWeight((w) => Math.round((w + 0.5) * 2) / 2)}
+                    className="inline-flex size-12 items-center justify-center rounded-full bg-[#E3F0EE] text-primary"
+                  >
+                    <Plus aria-hidden="true" className="size-5" />
+                    <span className="sr-only">Ajouter 0,5 kg</span>
+                  </button>
+                </div>
+                {errors.weightKg ? (
+                  <p className="font-bold text-error">⚠ {errors.weightKg}</p>
+                ) : null}
+              </div>
+              <Field
+                id="value"
+                label="Valeur estimée (€ HT)"
+                hint="Proposée à partir du poids et de la catégorie, modifiable."
+                inputMode="decimal"
+                value={effectiveValue}
+                onChange={(e) => {
+                  setValueTouched(true);
+                  setValue(e.target.value);
+                }}
+                error={errors.marketValueEur}
+              />
+              <ChoiceChips
+                name="expirationType"
+                legend="Type de date limite"
+                value={expirationType}
+                onChange={setExpirationType}
+                options={[
+                  { value: "DLC", label: "DLC (à consommer jusqu'au)" },
+                  { value: "DDM", label: "DDM (de préférence avant)" },
+                ]}
+              />
+              <Field
+                id="expirationDate"
+                type="date"
+                label={`Date limite (${expirationType})`}
+                value={expirationDate}
+                min={localDate(new Date())}
+                onChange={(e) => setExpirationDate(e.target.value)}
+                error={errors.expirationDate}
+              />
+            </>
+          ) : null}
 
-      <div className="sticky bottom-0 mt-auto flex gap-3 rounded-t-card bg-white p-4 -mx-4">
-        {step > 1 ? (
-          <Button variant="secondary" onClick={() => setStep((s) => (s - 1) as Step)}>
-            Précédent
-          </Button>
-        ) : null}
-        {step < 3 ? (
-          <Button block onClick={next}>
-            Suivant
-          </Button>
-        ) : (
-          <Button block onClick={publish} disabled={pending}>
-            {pending ? "Publication…" : "Publier le lot"}
-          </Button>
-        )}
-      </div>
-    </div>
+          {step === 3 ? (
+            <>
+              <ChoiceChips
+                name="slot"
+                legend={headings[3]}
+                value={slot}
+                onChange={setSlot}
+                error={errors.slot}
+                options={slotOptions}
+              />
+              {slot === "custom" ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    id="pickupStart"
+                    type="datetime-local"
+                    label="Début du retrait"
+                    value={customStart}
+                    onChange={(e) => setCustomStart(e.target.value)}
+                  />
+                  <Field
+                    id="pickupEnd"
+                    type="datetime-local"
+                    label="Fin du retrait"
+                    value={customEnd}
+                    onChange={(e) => setCustomEnd(e.target.value)}
+                    error={errors.pickupEnd}
+                  />
+                </div>
+              ) : errors.pickupEnd ? (
+                <p className="font-bold text-error">⚠ {errors.pickupEnd}</p>
+              ) : null}
+
+              <section aria-labelledby="recap" className="rounded-card bg-white p-6 shadow-sm">
+                <h3 id="recap" className="mb-3 font-bold">
+                  Récapitulatif
+                </h3>
+                <dl className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3">
+                  <dt className="text-muted">Lot</dt>
+                  <dd className="font-bold">
+                    {title}{" "}
+                    <span className="ml-1 rounded-full border-2 border-muted px-2 text-caption">
+                      {category ? CATEGORY_LABEL[category] : ""}
+                    </span>
+                  </dd>
+                  <dd>
+                    <button
+                      type="button"
+                      onClick={() => setStep(1)}
+                      className="font-bold text-primary underline"
+                    >
+                      Modifier<span className="sr-only"> le lot</span>
+                    </button>
+                  </dd>
+                  <dt className="text-muted">Quantité</dt>
+                  <dd className="font-bold">
+                    ≈ {weight.toLocaleString("fr-FR")} kg ·{" "}
+                    {euro(Number(effectiveValue.replace(",", ".")) || 0)}
+                  </dd>
+                  <dd>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="font-bold text-primary underline"
+                    >
+                      Modifier<span className="sr-only"> la quantité</span>
+                    </button>
+                  </dd>
+                  <dt className="text-muted">{expirationType}</dt>
+                  <dd className="font-bold">{formatExpiration(expirationDate)}</dd>
+                  <dd>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="font-bold text-primary underline"
+                    >
+                      Modifier<span className="sr-only"> la date limite</span>
+                    </button>
+                  </dd>
+                  {range && range.end > range.start ? (
+                    <>
+                      <dt className="text-muted">Retrait</dt>
+                      <dd className="col-span-2 font-bold">
+                        {formatSlot(range.start.toISOString(), range.end.toISOString())}
+                      </dd>
+                    </>
+                  ) : null}
+                </dl>
+              </section>
+            </>
+          ) : null}
+
+          <div className="sticky bottom-0 mt-auto -mx-4 flex gap-3 rounded-t-card bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {step < 3 ? (
+              <Button block onClick={next}>
+                Suivant
+              </Button>
+            ) : (
+              <Button block onClick={publish} disabled={pending}>
+                {pending ? "Publication…" : "Publier le lot"}
+              </Button>
+            )}
+          </div>
+        </div>
+      </main>
+    </>
   );
 }
