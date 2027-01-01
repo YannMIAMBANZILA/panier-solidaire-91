@@ -10,11 +10,14 @@ import { coordinationRouter } from "./routes/coordination.js";
 import { healthRouter } from "./routes/health.js";
 import { associationLotsRouter, reservationsRouter } from "./routes/association.js";
 import { lotsRouter } from "./routes/lots.js";
+import { createLookupRouter } from "./routes/lookup.js";
 
 export type AppOptions = {
   /** Essais de connexion autorisés par minute et par IP (5 par défaut). */
   loginLimit?: number;
   registerLimit?: number;
+  /** Recherches SIRET / RNA par minute et par IP (20 par défaut). */
+  lookupLimit?: number;
   /** Demandes « mot de passe oublié » par quart d'heure et par IP (5 par défaut). */
   resetLimit?: number;
 };
@@ -39,6 +42,7 @@ export function createApp(options: AppOptions = {}) {
       resetLimit: options.resetLimit,
     }),
   );
+  app.use("/api/v1/lookup", createLookupRouter({ limit: options.lookupLimit }));
   app.use("/api/v1/lots", lotsRouter, associationLotsRouter);
   app.use("/api/v1/reservations", reservationsRouter);
   app.use("/api/v1/coordination", coordinationRouter);

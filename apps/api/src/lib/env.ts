@@ -10,6 +10,8 @@ const schema = z
     CORS_ORIGIN: z.string().default("http://localhost:3000"),
     JWT_SECRET: z.string().min(32).default(DEV_SECRET),
     SESSION_HOURS: z.coerce.number().positive().default(8),
+    /** API publique Recherche d'entreprises (annuaire-entreprises.data.gouv.fr), sans clé. */
+    COMPANY_API_URL: z.url().default("https://recherche-entreprises.api.gouv.fr"),
     /** Adresse publique du site, pour les liens envoyés par e-mail. */
     APP_URL: z.url().default("http://localhost:3000"),
     /** SMTP : sans SMTP_HOST, les e-mails sont seulement journalisés (développement). */

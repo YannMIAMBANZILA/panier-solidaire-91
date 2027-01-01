@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, Search } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,9 +13,9 @@ type Errors = Record<string, string | undefined>;
 
 const FIELD_ORDER = [
   "kind",
-  "organizationName",
   "siret",
   "rnaNumber",
+  "organizationName",
   "address",
   "postalCode",
   "city",
@@ -26,6 +26,27 @@ const FIELD_ORDER = [
   "password",
   "privacyConsent",
 ];
+
+type Company = {
+  name: string;
+  address: string;
+  postalCode: string;
+  city: string;
+  active: boolean;
+  inEssonne: boolean;
+};
+
+type Lookup =
+  | { state: "idle" }
+  | { state: "pending" }
+  | { state: "found"; company: Company }
+  | { state: "error"; message: string };
+
+/** Remplit un champ non contrôlé (l'utilisateur peut ensuite le corriger). */
+function fill(id: string, value: string) {
+  const input = document.getElementById(id) as HTMLInputElement | null;
+  if (input && value) input.value = value;
+}
 
 /** Contrôles immédiats, repris à l'identique par l'API (qui reste la référence). */
 function localErrors(kind: Kind | null, d: Record<string, string>, consent: boolean): Errors {
@@ -55,6 +76,72 @@ export function RegistrationForm() {
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [lookup, setLookup] = useState<Lookup>({ state: "idle" });
+
+  /**
+   * Recherche dans l'annuaire des entreprises (API Recherche d'entreprises, via notre API) et
+   * pré-remplit nom et adresse. En cas d'échec, la saisie manuelle reste possible.
+   */
+  async function searchDirectory() {
+    const field = kind === "ASSOCIATION" ? "rnaNumber" : "siret";
+    const raw = (document.getElementById(field) as HTMLInputElement | null)?.value ?? "";
+    const id = raw.replace(/[\s.]/g, "").toUpperCase();
+    const valid = kind === "ASSOCIATION" ? /^W\d{9}$/.test(id) : /^\d{14}$/.test(id);
+    if (!valid) {
+      setErrors((e) => ({
+        ...e,
+        [field]:
+          kind === "ASSOCIATION"
+            ? "Le numéro RNA commence par W, suivi de 9 chiffres."
+            : "Le SIRET compte 14 chiffres.",
+      }));
+      setLookup({ state: "idle" });
+      document.getElementById(field)?.focus();
+      return;
+    }
+    setErrors((e) => ({ ...e, [field]: undefined }));
+    setLookup({ state: "pending" });
+    try {
+      const param = kind === "ASSOCIATION" ? "rna" : "siret";
+      const res = await fetch(`/api/v1/lookup/company?${param}=${encodeURIComponent(id)}`);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setLookup({
+          state: "error",
+          message:
+            res.status >= 500 && !body.message
+              ? "L'annuaire ne répond pas pour le moment. Remplissez les champs à la main."
+              : (body.message ?? "Recherche impossible. Remplissez les champs à la main."),
+        });
+        return;
+      }
+      const company = body.company as Company | null;
+      if (!company) {
+        setLookup({
+          state: "error",
+          message:
+            kind === "ASSOCIATION"
+              ? "Association introuvable dans l'annuaire (c'est fréquent pour celles qui n'ont pas de SIREN). Remplissez les champs à la main."
+              : "Aucun établissement trouvé avec ce SIRET. Vérifiez-le, ou remplissez les champs à la main.",
+        });
+        return;
+      }
+      fill("organizationName", company.name);
+      fill("address", company.address);
+      fill("postalCode", company.postalCode);
+      fill("city", company.city);
+      setErrors((e) => ({
+        ...e,
+        organizationName: undefined,
+        address: undefined,
+        postalCode: undefined,
+        city: undefined,
+      }));
+      setLookup({ state: "found", company });
+    } catch {
+      setLookup({ state: "error", message: NETWORK_ERROR });
+    }
+  }
 
   function focusFirst(found: Errors) {
     const first = FIELD_ORDER.find((f) => found[f]);
@@ -162,13 +249,87 @@ export function RegistrationForm() {
         name="kind"
         legend="Vous êtes"
         value={kind}
-        onChange={setKind}
+        onChange={(next) => {
+          setKind(next);
+          setLookup({ state: "idle" });
+        }}
         error={errors.kind}
         options={[
           { value: "COMMERCE", label: "Un commerce" },
           { value: "ASSOCIATION", label: "Une association" },
         ]}
       />
+
+      <Field
+        key={legalId}
+        id={legalId}
+        name={legalId}
+        label={kind === "ASSOCIATION" ? "N° RNA" : "N° SIRET"}
+        hint={
+          kind === "ASSOCIATION"
+            ? "W suivi de 9 chiffres, sur le récépissé de déclaration en préfecture. « Rechercher » remplit le nom et l'adresse si l'association figure dans l'annuaire des entreprises."
+            : "14 chiffres, sur votre extrait Kbis. « Rechercher » remplit le nom et l'adresse de votre établissement."
+        }
+        inputMode={kind === "ASSOCIATION" ? "text" : "numeric"}
+        required
+        error={errors[legalId]}
+        onKeyDown={(event) => {
+          // Entrée dans ce champ lance la recherche au lieu d'envoyer tout le formulaire.
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void searchDirectory();
+          }
+        }}
+        onChange={() => lookup.state !== "idle" && setLookup({ state: "idle" })}
+        trailing={
+          <button
+            type="button"
+            onClick={() => void searchDirectory()}
+            disabled={lookup.state === "pending"}
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-bold text-white hover:bg-primary-hover disabled:opacity-50"
+          >
+            <Search aria-hidden="true" className="size-5" />
+            {lookup.state === "pending" ? "Recherche…" : "Rechercher"}
+            <span className="sr-only"> dans l&apos;annuaire des entreprises</span>
+          </button>
+        }
+      />
+      <div role="status" aria-live="polite" className="empty:hidden">
+        {lookup.state === "found" ? (
+          <div className="flex flex-col gap-2 rounded-card bg-status-collecte-bg p-4 text-status-collecte">
+            <p className="flex items-center gap-3 font-bold">
+              <CircleCheck aria-hidden="true" className="size-6 shrink-0" />
+              Établissement trouvé : {lookup.company.name}
+            </p>
+            <p>
+              {lookup.company.address}, {lookup.company.postalCode} {lookup.company.city}. Le nom et
+              l&apos;adresse sont remplis : vérifiez-les, vous pouvez les modifier.
+            </p>
+            {!lookup.company.active ? (
+              <p className="font-bold text-error">
+                ⚠ Cet établissement est indiqué comme fermé dans le répertoire Sirene.
+              </p>
+            ) : null}
+            {!lookup.company.inEssonne ? (
+              <p className="font-bold text-error">
+                ⚠ Cet établissement n&apos;est pas en Essonne : le Panier Solidaire 91 accepte les
+                structures du département (code postal en 91).
+              </p>
+            ) : null}
+          </div>
+        ) : lookup.state === "error" ? (
+          <p className="flex items-center gap-3 rounded-card border-2 border-border bg-white p-4">
+            <CircleAlert aria-hidden="true" className="size-6 shrink-0 text-primary" />
+            {lookup.message}
+          </p>
+        ) : null}
+      </div>
+      {kind === "ASSOCIATION" ? (
+        <label className="flex min-h-touch items-center gap-3 font-bold">
+          <input type="checkbox" name="hasColdVehicle" className="size-6 accent-primary" />
+          Nous disposons d&apos;un véhicule frigorifique
+        </label>
+      ) : null}
 
       <Field
         id="organizationName"
@@ -178,27 +339,6 @@ export function RegistrationForm() {
         required
         error={errors.organizationName}
       />
-      <Field
-        key={legalId}
-        id={legalId}
-        name={legalId}
-        label={kind === "ASSOCIATION" ? "N° RNA" : "N° SIRET"}
-        hint={
-          kind === "ASSOCIATION"
-            ? "W suivi de 9 chiffres, sur le récépissé de déclaration en préfecture."
-            : "14 chiffres, sur votre extrait Kbis ou l'annuaire des entreprises."
-        }
-        inputMode={kind === "ASSOCIATION" ? "text" : "numeric"}
-        required
-        error={errors[legalId]}
-      />
-      {kind === "ASSOCIATION" ? (
-        <label className="flex min-h-touch items-center gap-3 font-bold">
-          <input type="checkbox" name="hasColdVehicle" className="size-6 accent-primary" />
-          Nous disposons d&apos;un véhicule frigorifique
-        </label>
-      ) : null}
-
       <fieldset className="flex flex-col gap-4">
         <legend className="mb-3 font-heading text-title-22">Adresse</legend>
         <Field
