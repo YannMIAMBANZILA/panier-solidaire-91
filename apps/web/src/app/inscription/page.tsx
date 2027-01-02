@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RegistrationForm } from "@/components/auth/registration-form";
 import { PageHeader } from "@/components/page-header";
+import { LegalFooter } from "@/components/legal-footer";
 
 export const metadata: Metadata = { title: "Demande d'inscription" };
 
@@ -12,6 +13,7 @@ export default function InscriptionPage() {
       <main id="contenu" className="mx-auto w-full max-w-xl px-4 py-6">
         <RegistrationForm />
       </main>
+      <LegalFooter />
     </>
   );
 }
