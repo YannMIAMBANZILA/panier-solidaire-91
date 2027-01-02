@@ -14,6 +14,10 @@ Objectif ≥ 90 atteint. Les points d'accessibilité manquants (titres, contrast
 
 Leviers en place : pages rendues côté serveur (peu de JavaScript client), polices auto-hébergées en `woff2` (aucun appel externe), logo SVG, aucune bibliothèque de composants lourde.
 
+### Écoconception (EcoIndex)
+
+Mesure automatisée dans la CI à chaque version (`scripts/ecoindex.mjs`, méthode EcoIndex de GreenIT) : **moyenne 86/100, note A** sur 8 écrans, de 74 (B) pour le suivi des lots de la coordination, le plus chargé en DOM, à 89 (A). Environ 1,3 gCO2e et 1,9 cl d'eau par vue. Détail : [ecoindex.md](ecoindex.md).
+
 ## 2. Tests et couverture (Vitest 5 + Supertest, couverture V8)
 
 - **219 tests**, 12 fichiers, contre une base PostgreSQL réelle (migrations + seed), y compris un test de concurrence sur la réservation.

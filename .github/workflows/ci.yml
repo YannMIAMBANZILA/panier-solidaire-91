@@ -51,3 +51,39 @@ jobs:
         run: npm run build
       - name: Audit des dépendances
         run: npm audit --audit-level=high
+
+  ecoindex:
+    name: EcoIndex des écrans principaux
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: panier
+          POSTGRES_PASSWORD: panier_ci
+          POSTGRES_DB: panier_solidaire
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U panier"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://panier:panier_ci@localhost:5432/panier_solidaire?schema=public
+      JWT_SECRET: ci-secret-pour-la-mesure-ecoindex-32-caracteres
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Base, build et démarrage
+        run: |
+          npm run db:deploy && npm run db:seed
+          npm run build
+          (cd apps/api && node dist/server.js > /tmp/api.log 2>&1 &)
+          (npm run start -w apps/web > /tmp/web.log 2>&1 &)
+          npx --yes wait-on -t 60000 http://localhost:4000/api/v1/health http://localhost:3000/connexion
+      - name: Mesure
+        run: node scripts/ecoindex.mjs | tee -a "$GITHUB_STEP_SUMMARY"

@@ -513,6 +513,8 @@ npm run format:check   # Prettier
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) rejoue ces étapes à chaque push et pull request, avec un service PostgreSQL : formatage, lint, types, migrations et jeu de démonstration, tests, build, puis `npm audit --audit-level=high`.
 
+Un job séparé mesure l'**EcoIndex** (GreenIT) des 8 écrans principaux à chaque version et l'affiche dans le résumé de la CI : `node scripts/ecoindex.mjs > docs/qualite/ecoindex.md` en local, site et API démarrés. Dernière mesure : [docs/qualite/ecoindex.md](docs/qualite/ecoindex.md) (moyenne 86/100, note A).
+
 ## Comptes de démonstration
 
 Chargés par `npm run db:seed`. Mot de passe commun : **`Panier91!demo`**.
