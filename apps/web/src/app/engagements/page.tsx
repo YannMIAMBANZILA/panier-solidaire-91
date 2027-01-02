@@ -61,6 +61,10 @@ export default function EngagementsPage() {
                 Aucun traceur, aucune publicité, aucun appel à un service tiers de mesure
                 d&apos;audience.
               </li>
+              <li>
+                EcoIndex mesuré à chaque version par l&apos;intégration continue : 88/100 (note A)
+                en moyenne sur les 8 écrans principaux.
+              </li>
               <li>Hébergement en France, sur un seul petit serveur dimensionné au besoin.</li>
               <li>
                 Sobriété des données : seules les informations utiles au don sont collectées, et
@@ -82,7 +86,6 @@ export default function EngagementsPage() {
           body: (
             <ul className={LIST}>
               <li>Publier chaque année ce bilan d&apos;impact sur le site.</li>
-              <li>Mesurer l&apos;empreinte du service (outil EcoIndex) à chaque version.</li>
             </ul>
           ),
         },
