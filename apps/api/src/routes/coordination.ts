@@ -4,6 +4,7 @@ import { computeCertificate } from "../lib/certificates.js";
 import { HttpError } from "../lib/http-error.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth, requireRole } from "../middlewares/auth.js";
+import { parseDateRange } from "../schemas/date-range.js";
 import { parseLotFilters } from "../schemas/lot-filters.js";
 import { parsePeriod } from "../schemas/period.js";
 import { reviewDecisionSchema } from "../schemas/registration.js";
@@ -15,6 +16,7 @@ import {
   serializeCertificate,
 } from "../services/certificate-queries.js";
 import { getNetworkLot, listNetworkLots } from "../services/coordination-lots.js";
+import { impactReport } from "../services/impact-report.js";
 import {
   countPendingRegistrations,
   listPendingRegistrations,
@@ -36,6 +38,11 @@ coordinationRouter.get("/donors", async (_req, res) => {
     orderBy: { name: "asc" },
   });
   res.json({ donors });
+});
+
+/** GET /api/v1/coordination/impact?from&to : bilan des kilos et repas (12 derniers mois par défaut). */
+coordinationRouter.get("/impact", async (req, res) => {
+  res.json(await impactReport(parseDateRange(req.query)));
 });
 
 /** GET /api/v1/coordination/certificates/preview : lots inclus et totaux, avant génération. */

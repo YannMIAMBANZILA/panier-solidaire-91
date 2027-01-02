@@ -43,7 +43,7 @@ export default function EngagementsPage() {
         },
         {
           title: "Impact mesuré",
-          body: "Chaque lot déclaré enregistre son poids et sa valeur. La coordination suit ainsi les kilos redistribués, par commerce, par association et par période, et chaque commerce retrouve ses dons dans ses attestations. Ces chiffres réels, et non des estimations, serviront au bilan annuel.",
+          body: "Chaque lot déclaré enregistre son poids et sa valeur. La coordination suit ainsi les kilos redistribués, par commerce, par association et par période, et chaque commerce retrouve ses dons dans ses attestations. L'écran « Bilan d'impact » de la coordination en tire, pour toute période, les kilos sauvés, l'équivalent en repas (500 g par repas, convention des Banques Alimentaires) et les principaux donateurs : des chiffres réels, et non des estimations.",
         },
         {
           title: "Numérique responsable",
@@ -81,7 +81,7 @@ export default function EngagementsPage() {
           title: "Prochaines étapes",
           body: (
             <ul className={LIST}>
-              <li>Publier un bilan annuel des kilos redistribués et des repas correspondants.</li>
+              <li>Publier chaque année ce bilan d&apos;impact sur le site.</li>
               <li>Mesurer l&apos;empreinte du service (outil EcoIndex) à chaque version.</li>
             </ul>
           ),

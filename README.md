@@ -389,37 +389,38 @@ sequenceDiagram
 
 Toutes les routes sont préfixées par `/api/v1`. Les erreurs suivent le format `{ "error": "CODE", "message": "texte en français" }`.
 
-| Méthode | Route                                     | Rôle                   | Effet                                                      |
-| ------- | ----------------------------------------- | ---------------------- | ---------------------------------------------------------- |
-| GET     | `/health`                                 | public                 | Sonde de vie (Docker, CI)                                  |
-| POST    | `/auth/login`                             | public                 | Connexion, pose le cookie `httpOnly` (limité en débit)     |
-| POST    | `/auth/register`                          | public                 | Demande d'inscription, compte en attente (limité en débit) |
-| POST    | `/auth/logout`                            | connecté               | Déconnexion                                                |
-| GET     | `/auth/me`                                | connecté               | Profil de l'utilisateur connecté                           |
-| POST    | `/auth/password/forgot`                   | public                 | Envoie un lien de réinitialisation (réponse neutre)        |
-| GET     | `/auth/password/reset/:token`             | public                 | Le lien est-il encore valable ?                            |
-| POST    | `/auth/password/reset`                    | public                 | Nouveau mot de passe, lien à usage unique (30 min)         |
-| GET     | `/lookup/company?siret=…` ou `?rna=…`     | public                 | Nom et adresse depuis l'annuaire des entreprises (limité)  |
-| POST    | `/lots`                                   | COMMERCE               | Déclarer un lot                                            |
-| GET     | `/lots/mine`                              | COMMERCE               | Mes lots, avec le code de retrait des lots réservés        |
-| POST    | `/lots/:id/cancel`                        | COMMERCE               | Annuler un lot disponible                                  |
-| GET     | `/lots/available`                         | ASSOCIATION            | Lots disponibles (filtrés selon le véhicule froid)         |
-| GET     | `/lots/:id/offer`                         | ASSOCIATION            | Détail d'un lot disponible                                 |
-| POST    | `/lots/:id/claim`                         | ASSOCIATION            | Réserver, crée le bon d'enlèvement                         |
-| POST    | `/lots/:id/collect`                       | ASSOCIATION            | Confirmer la collecte avec le code de retrait              |
-| GET     | `/reservations`, `/reservations/:id`      | ASSOCIATION            | Mes réservations et le détail d'un bon                     |
-| GET     | `/coordination/registrations`             | COORDINATION           | Demandes d'inscription en attente                          |
-| GET     | `/coordination/registrations/count`       | COORDINATION           | Nombre de demandes en attente                              |
-| POST    | `/coordination/registrations/:id/approve` | COORDINATION           | Valider une inscription                                    |
-| POST    | `/coordination/registrations/:id/reject`  | COORDINATION           | Refuser avec un motif, envoyé par e-mail                   |
-| GET     | `/coordination/donors`                    | COORDINATION           | Commerces donateurs                                        |
-| GET     | `/coordination/lots`                      | COORDINATION           | Lots du réseau filtrés et triés par urgence, indicateurs   |
-| GET     | `/coordination/lots/:id`                  | COORDINATION           | Fiche d'un lot et historique de ses statuts                |
-| GET     | `/coordination/certificates/preview`      | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)             |
-| GET     | `/coordination/certificates`              | COORDINATION           | Attestations émises                                        |
-| POST    | `/coordination/certificates`              | COORDINATION           | Émettre une attestation                                    |
-| GET     | `/certificates`                           | COMMERCE               | Mes attestations                                           |
-| GET     | `/certificates/:id/pdf`                   | COMMERCE, COORDINATION | PDF de l'attestation (404 si elle n'est pas la vôtre)      |
+| Méthode | Route                                     | Rôle                   | Effet                                                                 |
+| ------- | ----------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
+| GET     | `/health`                                 | public                 | Sonde de vie (Docker, CI)                                             |
+| POST    | `/auth/login`                             | public                 | Connexion, pose le cookie `httpOnly` (limité en débit)                |
+| POST    | `/auth/register`                          | public                 | Demande d'inscription, compte en attente (limité en débit)            |
+| POST    | `/auth/logout`                            | connecté               | Déconnexion                                                           |
+| GET     | `/auth/me`                                | connecté               | Profil de l'utilisateur connecté                                      |
+| POST    | `/auth/password/forgot`                   | public                 | Envoie un lien de réinitialisation (réponse neutre)                   |
+| GET     | `/auth/password/reset/:token`             | public                 | Le lien est-il encore valable ?                                       |
+| POST    | `/auth/password/reset`                    | public                 | Nouveau mot de passe, lien à usage unique (30 min)                    |
+| GET     | `/lookup/company?siret=…` ou `?rna=…`     | public                 | Nom et adresse depuis l'annuaire des entreprises (limité)             |
+| POST    | `/lots`                                   | COMMERCE               | Déclarer un lot                                                       |
+| GET     | `/lots/mine`                              | COMMERCE               | Mes lots, avec le code de retrait des lots réservés                   |
+| POST    | `/lots/:id/cancel`                        | COMMERCE               | Annuler un lot disponible                                             |
+| GET     | `/lots/available`                         | ASSOCIATION            | Lots disponibles (filtrés selon le véhicule froid)                    |
+| GET     | `/lots/:id/offer`                         | ASSOCIATION            | Détail d'un lot disponible                                            |
+| POST    | `/lots/:id/claim`                         | ASSOCIATION            | Réserver, crée le bon d'enlèvement                                    |
+| POST    | `/lots/:id/collect`                       | ASSOCIATION            | Confirmer la collecte avec le code de retrait                         |
+| GET     | `/reservations`, `/reservations/:id`      | ASSOCIATION            | Mes réservations et le détail d'un bon                                |
+| GET     | `/coordination/registrations`             | COORDINATION           | Demandes d'inscription en attente                                     |
+| GET     | `/coordination/registrations/count`       | COORDINATION           | Nombre de demandes en attente                                         |
+| POST    | `/coordination/registrations/:id/approve` | COORDINATION           | Valider une inscription                                               |
+| POST    | `/coordination/registrations/:id/reject`  | COORDINATION           | Refuser avec un motif, envoyé par e-mail                              |
+| GET     | `/coordination/donors`                    | COORDINATION           | Commerces donateurs                                                   |
+| GET     | `/coordination/lots`                      | COORDINATION           | Lots du réseau filtrés et triés par urgence, indicateurs              |
+| GET     | `/coordination/lots/:id`                  | COORDINATION           | Fiche d'un lot et historique de ses statuts                           |
+| GET     | `/coordination/impact?from&to`            | COORDINATION           | Bilan d'impact (kilos, repas, valeur, par mois, principaux donateurs) |
+| GET     | `/coordination/certificates/preview`      | COORDINATION           | Aperçu d'une attestation (lots inclus, totaux)                        |
+| GET     | `/coordination/certificates`              | COORDINATION           | Attestations émises                                                   |
+| POST    | `/coordination/certificates`              | COORDINATION           | Émettre une attestation                                               |
+| GET     | `/certificates`                           | COMMERCE               | Mes attestations                                                      |
+| GET     | `/certificates/:id/pdf`                   | COMMERCE, COORDINATION | PDF de l'attestation (404 si elle n'est pas la vôtre)                 |
 
 ## Structure du dépôt
 
