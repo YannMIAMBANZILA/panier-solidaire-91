@@ -555,6 +555,7 @@ Pour essayer les attestations : connectez-vous avec `coordination@`, ouvrez « A
 - Données minimales sur les personnes (nom, prénom, e-mail professionnel), aucune donnée sur les bénéficiaires finaux.
 - Polices et ressources auto-hébergées : aucun transfert vers des tiers au chargement des pages.
 - Cible **WCAG 2.2 AA / RGAA 4.1.2** : contrastes vérifiés, focus visible, cibles de 48 px, statuts jamais portés par la seule couleur, respect de `prefers-reduced-motion`.
+- **Pages légales** : mentions légales (LCEN), politique de confidentialité (RGPD), déclaration d'accessibilité (RGAA, « partiellement conforme ») et engagements RSE, liées en pied de page des écrans publics.
 
 ## Avancement
 
