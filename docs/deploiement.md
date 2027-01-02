@@ -14,6 +14,15 @@ flowchart LR
 Seul Caddy écoute sur Internet (ports 80 et 443). L'API et la base restent sur le réseau
 Docker interne : aucun port 4000 ni 5432 n'est publié.
 
+## Recette provisoire sur Render
+
+En attendant le choix de l'hébergeur définitif, la recette tourne sur l'offre gratuite de Render, région Francfort (UE) : <https://panier91.onrender.com>. Tout est décrit dans `render.yaml` (Blueprint) : une base PostgreSQL 17, l'API et le site, chacun construit depuis son Dockerfile. Le secret JWT est généré par Render et partagé entre l'API et le site.
+
+- Au premier démarrage, l'API charge les données de démo si la base est vide (`SEED_IF_EMPTY=true`, script `apps/api/docker-entrypoint.sh`). Un redémarrage n'efface donc pas les essais.
+- Le site réécrit `/api/v1` vers l'URL publique de l'API (`API_INTERNAL_URL`, lue au build), car l'offre gratuite ne donne pas de réseau privé entrant.
+- Limites de l'offre gratuite : mise en veille après 15 minutes sans visite (réveil d'environ une minute) et base supprimée 30 jours après sa création. Passer la base en offre payante avant la soutenance, ou basculer sur le VPS décrit ci-dessous.
+- La base n'accepte aucune connexion externe (liste d'IP vide) : seuls les services Render y accèdent.
+
 ## Choix et coûts
 
 | Élément | Choix                   | Coût                               | Raison                                                                |
