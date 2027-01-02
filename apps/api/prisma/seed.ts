@@ -341,8 +341,74 @@ async function main() {
     },
   });
 
+  // Historique des 6 derniers mois (bilan d'impact de la coordination) : 2 collectes par mois,
+  // valeurs fixes pour que la démonstration soit reproductible.
+  const history = [
+    {
+      title: "Pain et viennoiseries",
+      category: "DRY",
+      kg: 9,
+      eur: 27,
+      donor: boulangerie,
+      to: assoSec,
+    },
+    { title: "Fruits et légumes", category: "FRESH", kg: 14, eur: 28, donor: superette, to: asso },
+    {
+      title: "Pâtes et conserves",
+      category: "DRY",
+      kg: 18,
+      eur: 36,
+      donor: superette,
+      to: assoSec,
+    },
+    {
+      title: "Yaourts et fromages",
+      category: "FRESH",
+      kg: 7.5,
+      eur: 30,
+      donor: superette,
+      to: asso,
+    },
+    { title: "Pain de la veille", category: "DRY", kg: 11, eur: 33, donor: boulangerie, to: asso },
+    { title: "Plats surgelés", category: "FROZEN", kg: 10, eur: 40, donor: superette, to: asso },
+  ] as const;
+  let historyCount = 0;
+  for (let month = 1; month <= 6; month++) {
+    for (const [i, h] of [history[month % 6], history[(month + 3) % 6]].entries()) {
+      const at = inDays(-30 * month - 7 * i - 3, 16);
+      const lot = await prisma.foodLot.create({
+        data: {
+          title: h.title,
+          category: h.category,
+          weightKg: String(h.kg),
+          marketValueEur: h.eur.toFixed(2),
+          expirationDate: new Date(`${at.toISOString().slice(0, 10)}T00:00:00.000Z`),
+          expirationType: h.category === "DRY" ? "DDM" : "DLC",
+          pickupStart: inDays(-30 * month - 7 * i - 3, 14),
+          pickupEnd: at,
+          status: "COLLECTED",
+          donorId: h.donor.id,
+          createdAt: inDays(-30 * month - 7 * i - 4, 9),
+        },
+      });
+      historyCount += 1;
+      await prisma.collectionVoucher.create({
+        data: {
+          code: `PS91-H${String(historyCount).padStart(4, "0")}`,
+          pickupCode: String(100000 + historyCount * 7919).slice(0, 6),
+          lotId: lot.id,
+          associationId: h.to.id,
+          reservedAt: inDays(-30 * month - 7 * i - 4, 11),
+          collectedAt: at,
+          collectedWeightKg: String(h.kg),
+          collectedValueEur: h.eur.toFixed(2),
+        },
+      });
+    }
+  }
+
   console.log(
-    "Jeu de démonstration chargé : 7 comptes, 6 organisations, 7 lots, 2 inscriptions en attente.",
+    `Jeu de démonstration chargé : 7 comptes, 6 organisations, ${7 + historyCount} lots dont ${historyCount} d'historique, 2 inscriptions en attente.`,
   );
 }
 

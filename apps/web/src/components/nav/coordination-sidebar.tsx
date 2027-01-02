@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileText, ListChecks, LogOut, UserPlus, type LucideIcon } from "lucide-react";
+import { ChartColumn, FileText, ListChecks, LogOut, UserPlus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon; badge?: number };
@@ -33,6 +33,7 @@ export function CoordinationSidebar({
       badge: pending,
     },
     { href: "/coordination/attestations", label: "Attestations", icon: FileText },
+    { href: "/coordination/bilan", label: "Bilan d'impact", icon: ChartColumn },
   ];
 
   const row =

@@ -187,6 +187,11 @@ describe("Attestations (US-COORD-02 / US-COM-03)", () => {
     expect(pdf.headers["content-type"]).toContain("application/pdf");
     expect(pdf.headers["content-disposition"]).toMatch(/ATT-\d{4}-\d{4}\.pdf/);
     expect(pdf.body.subarray(0, 4).toString()).toBe("%PDF");
+    // PDF balisé et lisible par un lecteur d'écran : arbre de structure, langue, marquage.
+    const raw = pdf.body.toString("latin1");
+    expect(raw).toContain("/StructTreeRoot");
+    expect(raw).toContain("/Lang (fr-FR)");
+    expect(raw).toContain("/Marked true");
   });
 
   it("un autre commerce ne voit ni ne télécharge l'attestation (404) ; la coordination si", async () => {
