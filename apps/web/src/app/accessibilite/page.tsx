@@ -28,6 +28,9 @@ export default function AccessibilitePage() {
               <li>0 défaut détecté par axe-core (règles WCAG 2.2 A et AA) après correction.</li>
               <li>Navigation complète au clavier, focus visible, lien d&apos;évitement.</li>
               <li>Affichage à 320 px de large sans défilement horizontal de la page.</li>
+              <li>
+                Reçus fiscaux PDF balisés : titres, tableau, langue et texte alternatif du logo.
+              </li>
               <li>6 non-conformités relevées puis corrigées et tracées (fiches PS91-44 à 46).</li>
             </ul>
           ),
@@ -39,10 +42,6 @@ export default function AccessibilitePage() {
               <li>
                 Les tableaux de la coordination défilent horizontalement sur petit écran (exception
                 admise pour les tableaux de données).
-              </li>
-              <li>
-                Les reçus fiscaux PDF ne sont pas encore balisés (PDF non tagué) : leurs
-                informations restent consultables dans l&apos;application.
               </li>
               <li>
                 Le parcours n&apos;a pas encore été vérifié avec un lecteur d&apos;écran réel (NVDA,

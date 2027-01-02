@@ -42,3 +42,7 @@ Les scripts d'audit (Playwright + axe-core) ont été lancés en local sur le bu
 ## Ajustement issu du test utilisateur (01/01/2027)
 
 Pendant le test au clavier, Yann a relevé deux retours possibles dans l'assistant « Nouveau lot » : la flèche en haut, qui quittait l'assistant, et un bouton « Précédent » en bas, qui revenait d'une étape. Cela posait deux problèmes. Un utilisateur qui pense « revenir un peu en arrière » avec la flèche perdait toute sa saisie. Et « Précédent », placé après tous les champs, demandait de nombreuses tabulations. Décision : un seul retour. La flèche revient à l'étape précédente en gardant la saisie, et ne ramène à l'accueil qu'à l'étape 1. Son nom accessible l'annonce : « Revenir à l'étape 1 », ou « Quitter et revenir à l'accueil ». Le bouton « Précédent » est supprimé.
+
+## Documents téléchargeables (RGAA 13.3), 02/01/2027
+
+Le reçu fiscal PDF est désormais **balisé** (pdfkit, `tagged: true`, PDF 1.7) : arbre de structure (`H1`, `H2`, `P`, `Table` avec `TH` et `TD`), langue `fr-FR`, titre du document affiché, logo en `Figure` avec texte alternatif, filets du tableau marqués comme artefacts. Vérifié avec `pdfinfo` (Tagged: yes) et par lecture de l'arbre de structure ; le test d'API contrôle la présence de `/StructTreeRoot`, `/Lang` et `/MarkInfo`. Limite : les polices standard PDF ne sont pas embarquées, le document n'est donc pas certifiable PDF/UA.

@@ -53,6 +53,12 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
   const doc = new PDFDocument({
     size: "A4",
     margin: 50,
+    // PDF balisé : structure (titres, paragraphes, tableau), langue et titre affiché,
+    // pour que les lecteurs d'écran lisent le reçu dans l'ordre (RGAA, critère 13.3).
+    pdfVersion: "1.7",
+    tagged: true,
+    lang: "fr-FR",
+    displayTitle: true,
     info: {
       Title: `Attestation de dons ${data.number}`,
       Author: "Le Panier Solidaire 91",
@@ -67,45 +73,71 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
   });
 
   const width = doc.page.width - 100;
+  const root = doc.struct("Document");
+  doc.addStructure(root);
+  /** Ajoute un élément de structure dont le contenu est dessiné par `draw`. */
+  const tag = (type: string, draw: () => void, parent: PDFKit.PDFStructureElement = root) =>
+    parent.add(doc.struct(type, {}, draw));
+  /** Décor (filets) : marqué « artefact », ignoré par les lecteurs d'écran. */
+  const artifact = (draw: () => void) => {
+    doc.markContent("Artifact", { type: "Layout" });
+    draw();
+    doc.endMarkedContent();
+  };
 
   // En-tête : logo centré, nom et devise de l'organisme bénéficiaire
-  doc.image(LOGO, (doc.page.width - LOGO_SIZE) / 2, doc.y, { width: LOGO_SIZE });
-  doc.y += LOGO_SIZE + 6;
-  doc
-    .fillColor(TITLE)
-    .font("Helvetica-Bold")
-    .fontSize(16)
-    .text("Le Panier Solidaire 91", { align: "center" });
-  doc
-    .fillColor(MUTED)
-    .font("Helvetica")
-    .fontSize(9)
-    .text("Ensemble contre le gaspillage alimentaire en Essonne", { align: "center" });
+  const logoY = doc.y;
+  root.add(
+    doc.struct("Figure", { alt: "Logo du Panier Solidaire 91" }, () => {
+      doc.image(LOGO, (doc.page.width - LOGO_SIZE) / 2, logoY, { width: LOGO_SIZE });
+    }),
+  );
+  doc.y = logoY + LOGO_SIZE + 6;
+  tag("P", () =>
+    doc
+      .fillColor(TITLE)
+      .font("Helvetica-Bold")
+      .fontSize(16)
+      .text("Le Panier Solidaire 91", { align: "center" }),
+  );
+  tag("P", () =>
+    doc
+      .fillColor(MUTED)
+      .font("Helvetica")
+      .fontSize(9)
+      .text("Ensemble contre le gaspillage alimentaire en Essonne", { align: "center" }),
+  );
   doc.moveDown(1.2);
-  doc
-    .fillColor("black")
-    .font("Helvetica-Bold")
-    .fontSize(14)
-    .text("Reçu au titre des dons à certains organismes d'intérêt général", { align: "center" });
-  doc
-    .font("Helvetica")
-    .fontSize(9)
-    .fillColor(MUTED)
-    .text("Article 238 bis du code général des impôts · mentions du modèle Cerfa n° 16216*01", {
-      align: "center",
-    });
+  tag("H1", () =>
+    doc
+      .fillColor("black")
+      .font("Helvetica-Bold")
+      .fontSize(14)
+      .text("Reçu au titre des dons à certains organismes d'intérêt général", { align: "center" }),
+  );
+  tag("P", () =>
+    doc
+      .font("Helvetica")
+      .fontSize(9)
+      .fillColor(MUTED)
+      .text("Article 238 bis du code général des impôts · mentions du modèle Cerfa n° 16216*01", {
+        align: "center",
+      }),
+  );
   doc.moveDown(0.8);
-  doc
-    .fillColor("black")
-    .font("Helvetica-Bold")
-    .fontSize(11)
-    .text(`Reçu n° ${data.number}`, { align: "center" });
+  tag("P", () =>
+    doc
+      .fillColor("black")
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .text(`Reçu n° ${data.number}`, { align: "center" }),
+  );
   doc.moveDown(1);
 
   const block = (title: string, rows: string[]) => {
-    doc.fillColor(TITLE).font("Helvetica-Bold").fontSize(11).text(title);
+    tag("H2", () => doc.fillColor(TITLE).font("Helvetica-Bold").fontSize(11).text(title));
     doc.fillColor("black").font("Helvetica").fontSize(10);
-    for (const r of rows) doc.text(clean(r));
+    for (const r of rows) tag("P", () => doc.text(clean(r)));
     doc.moveDown(0.8);
   };
 
@@ -134,6 +166,8 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
     { label: "Poids", w: 50, right: true },
     { label: "Valeur", w: width - 435, right: true },
   ];
+  const table = doc.struct("Table");
+  root.add(table);
   const row = (cells: string[], bold = false) => {
     if (doc.y > doc.page.height - 120) doc.addPage();
     const y = doc.y;
@@ -143,18 +177,29 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
       .fontSize(9)
       .fillColor("black");
     let h = 0;
+    const tr = doc.struct("TR");
+    table.add(tr);
     cells.forEach((c, i) => {
       const col = cols[i];
-      doc.text(clean(c), x, y, { width: col.w - 4, align: col.right ? "right" : "left" });
+      const cellX = x;
+      tag(
+        bold ? "TH" : "TD",
+        () =>
+          doc.text(clean(c), cellX, y, { width: col.w - 4, align: col.right ? "right" : "left" }),
+        tr,
+      );
       h = Math.max(h, doc.y - y);
       x += col.w;
     });
+    tr.end();
     doc.y = y + h + 4;
-    doc
-      .moveTo(50, doc.y - 2)
-      .lineTo(50 + width, doc.y - 2)
-      .strokeColor("#dddddd")
-      .stroke();
+    artifact(() =>
+      doc
+        .moveTo(50, doc.y - 2)
+        .lineTo(50 + width, doc.y - 2)
+        .strokeColor("#dddddd")
+        .stroke(),
+    );
   };
   row(
     cols.map((c) => c.label),
@@ -170,44 +215,54 @@ export function renderCertificatePdf(data: CertificatePdfData): Promise<Buffer> 
       eur(l.valueEur),
     ]);
   }
+  table.end();
   doc.x = 50;
   doc.moveDown(0.6);
-  doc
-    .font("Helvetica-Bold")
-    .fontSize(11)
-    .fillColor("black")
-    .text(
-      `Total : ${data.lines.length} lot(s) · ${kg(data.weightKg)} · ${eur(data.valueEur)}`,
-      50,
-      doc.y,
-      {
-        width,
-        align: "right",
-      },
-    );
+  tag("P", () =>
+    doc
+      .font("Helvetica-Bold")
+      .fontSize(11)
+      .fillColor("black")
+      .text(
+        `Total : ${data.lines.length} lot(s) · ${kg(data.weightKg)} · ${eur(data.valueEur)}`,
+        50,
+        doc.y,
+        {
+          width,
+          align: "right",
+        },
+      ),
+  );
   doc.moveDown(1.5);
 
-  doc
-    .font("Helvetica")
-    .fontSize(10)
-    .text(
-      "Le bénéficiaire certifie sur l'honneur que les dons et versements qu'il reçoit ouvrent droit à la réduction d'impôt prévue à l'article 238 bis du CGI.",
-      50,
-      doc.y,
-      { width },
-    );
+  tag("P", () =>
+    doc
+      .font("Helvetica")
+      .fontSize(10)
+      .text(
+        "Le bénéficiaire certifie sur l'honneur que les dons et versements qu'il reçoit ouvrent droit à la réduction d'impôt prévue à l'article 238 bis du CGI.",
+        50,
+        doc.y,
+        { width },
+      ),
+  );
   doc.moveDown(1);
-  doc.text(
-    `Fait le ${day(data.issuedAt)}${data.issuedBy ? `, pour la coordination : ${data.issuedBy}` : ""}.`,
+  tag("P", () =>
+    doc.text(
+      `Fait le ${day(data.issuedAt)}${data.issuedBy ? `, pour la coordination : ${data.issuedBy}` : ""}.`,
+    ),
   );
   doc.moveDown(2);
-  doc
-    .fillColor(MUTED)
-    .fontSize(8)
-    .text(
-      "Document généré par l'application Le Panier Solidaire 91, projet fictif réalisé dans le cadre d'un titre professionnel : sans valeur fiscale.",
-      { width },
-    );
+  tag("P", () =>
+    doc
+      .fillColor(MUTED)
+      .fontSize(8)
+      .text(
+        "Document généré par l'application Le Panier Solidaire 91, projet fictif réalisé dans le cadre d'un titre professionnel : sans valeur fiscale.",
+        { width },
+      ),
+  );
+  root.end();
 
   doc.end();
   return done;

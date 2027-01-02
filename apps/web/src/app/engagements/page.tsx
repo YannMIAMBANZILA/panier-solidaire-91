@@ -82,7 +82,6 @@ export default function EngagementsPage() {
           body: (
             <ul className={LIST}>
               <li>Publier un bilan annuel des kilos redistribués et des repas correspondants.</li>
-              <li>Produire des reçus PDF accessibles (balisés) pour les lecteurs d&apos;écran.</li>
               <li>Mesurer l&apos;empreinte du service (outil EcoIndex) à chaque version.</li>
             </ul>
           ),
